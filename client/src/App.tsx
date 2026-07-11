@@ -1,25 +1,26 @@
-import { useEffect, useState } from 'react'
-import './App.css'
+import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { NavBar } from "./components/NavBar";
+import { RequireAuth } from "./components/RequireAuth";
+import { HomePage } from "./pages/HomePage";
+import { LoginPage } from "./pages/LoginPage";
 
 function App() {
-  const [healthStatus, setHealthStatus] = useState('Checking API...')
-
-  useEffect(() => {
-    fetch('/api/health')
-      .then((res) => {
-        if (!res.ok) throw new Error(`Request failed with status ${res.status}`)
-        return res.json()
-      })
-      .then((data) => setHealthStatus(`API status: ${data.status}`))
-      .catch(() => setHealthStatus('API unreachable'))
-  }, [])
-
   return (
-    <section id="center">
-      <h1>Welcome to Helpdesk</h1>
-      <p>{healthStatus}</p>
-    </section>
-  )
+    <BrowserRouter>
+      <NavBar />
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route
+          path="/"
+          element={
+            <RequireAuth>
+              <HomePage />
+            </RequireAuth>
+          }
+        />
+      </Routes>
+    </BrowserRouter>
+  );
 }
 
-export default App
+export default App;

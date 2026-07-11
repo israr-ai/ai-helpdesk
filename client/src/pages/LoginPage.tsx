@@ -1,24 +1,35 @@
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
-import type { SubmitEvent } from "react";
+import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
+import { z } from "zod";
 import { authClient, signIn } from "../lib/auth-client";
+
+const loginSchema = z.object({
+  email: z.email("Please enter a valid email address"),
+  password: z.string().min(1, "Password is required"),
+});
+
+type LoginFormValues = z.infer<typeof loginSchema>;
 
 export function LoginPage() {
   const navigate = useNavigate();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  async function handleSubmit(event: SubmitEvent) {
-    event.preventDefault();
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginFormValues>({
+    resolver: zodResolver(loginSchema),
+  });
+
+  async function onSubmit(values: LoginFormValues) {
     setError(null);
-    setIsSubmitting(true);
 
-    const { error: signInError } = await signIn.email({ email, password });
+    const { error: signInError } = await signIn.email(values);
 
     if (signInError) {
-      setIsSubmitting(false);
       setError(signInError.message ?? "Invalid email or password");
       return;
     }
@@ -26,7 +37,6 @@ export function LoginPage() {
     // Ensure the shared session cache is populated before navigating, so
     // RequireAuth doesn't read a stale "no session" snapshot on mount.
     await authClient.getSession();
-    setIsSubmitting(false);
     navigate("/");
   }
 
@@ -45,7 +55,7 @@ export function LoginPage() {
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
           <div>
             <label
               htmlFor="email"
@@ -56,12 +66,20 @@ export function LoginPage() {
             <input
               id="email"
               type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
               autoComplete="email"
-              required
-              className="block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-gray-900 focus:outline-none focus:ring-1 focus:ring-gray-900 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100 dark:focus:border-gray-100 dark:focus:ring-gray-100"
+              aria-invalid={errors.email ? "true" : "false"}
+              {...register("email")}
+              className={`block w-full rounded-md border px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-1 dark:bg-gray-950 dark:text-gray-100 ${
+                errors.email
+                  ? "border-red-500 focus:border-red-500 focus:ring-red-500 dark:border-red-500"
+                  : "border-gray-300 focus:border-gray-900 focus:ring-gray-900 dark:border-gray-700 dark:focus:border-gray-100 dark:focus:ring-gray-100"
+              }`}
             />
+            {errors.email && (
+              <p className="mt-1 text-sm text-red-600 dark:text-red-400">
+                {errors.email.message}
+              </p>
+            )}
           </div>
 
           <div>
@@ -74,12 +92,20 @@ export function LoginPage() {
             <input
               id="password"
               type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
               autoComplete="current-password"
-              required
-              className="block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-gray-900 focus:outline-none focus:ring-1 focus:ring-gray-900 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100 dark:focus:border-gray-100 dark:focus:ring-gray-100"
+              aria-invalid={errors.password ? "true" : "false"}
+              {...register("password")}
+              className={`block w-full rounded-md border px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-1 dark:bg-gray-950 dark:text-gray-100 ${
+                errors.password
+                  ? "border-red-500 focus:border-red-500 focus:ring-red-500 dark:border-red-500"
+                  : "border-gray-300 focus:border-gray-900 focus:ring-gray-900 dark:border-gray-700 dark:focus:border-gray-100 dark:focus:ring-gray-100"
+              }`}
             />
+            {errors.password && (
+              <p className="mt-1 text-sm text-red-600 dark:text-red-400">
+                {errors.password.message}
+              </p>
+            )}
           </div>
 
           {error && (

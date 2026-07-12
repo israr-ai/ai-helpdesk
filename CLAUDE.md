@@ -13,25 +13,34 @@ AI-powered system to receive, classify, and respond to support tickets.
 
 **Frontend**
 - Vite + React 19 + TypeScript
-- Tailwind + shadcn/ui (planned, not yet installed)
+- Tailwind v4 + shadcn/ui (installed — `client/components.json`, style `base-nova`, base color `neutral`)
+- react-hook-form + zod for form validation
+- react-router-dom for routing
 
 **Backend**
 - Express 5 + TypeScript, run with Bun (`bun --watch`)
 
 **Database**
-- PostgreSQL + Prisma ORM (planned)
+- PostgreSQL + Prisma ORM (installed — `server/prisma/schema.prisma`, `@prisma/adapter-pg`)
 - `pgvector` for knowledge-base embeddings (planned)
 
 **AI**
 - Anthropic Claude API — classification, summaries, suggested replies (planned)
 
 **Auth**
-- Auth.js with database sessions (planned)
+- better-auth with database sessions (installed — `server/src/auth.ts`, `client/src/lib/auth-client.ts`)
+- Email + password only, **sign-up disabled** (`disableSignUp: true`) — no self-service registration. Users are provisioned directly in the DB; see `server/prisma/seed.ts` (reads `SEED_ADMIN_EMAIL`/`SEED_ADMIN_PASSWORD` from env, creates one admin via Prisma + `better-auth/crypto`'s `hashPassword`)
+- `User`/`Session`/`Account` Prisma models; `role` is a required additional field (`admin` | `agent` enum) set at creation only — `input: false` means it can't be set through the auth API
+- Server mounts the handler at `app.all("/api/auth/*splat", toNodeHandler(auth))` **before** `express.json()` — better-auth needs the raw request, so that ordering must not change
+- `trustedOrigins` comes from the `CLIENT_URL` env var; Vite proxies `/api/*` to `http://localhost:3001` in dev (`client/vite.config.ts`)
+- Client: `authClient` (`client/src/lib/auth-client.ts`) uses the `inferAdditionalFields` plugin to type the `role` field; exports `useSession`, `signIn`, `signOut`
+- `RequireAuth` (`client/src/components/RequireAuth.tsx`) wraps protected routes — redirects to `/login` when `useSession()` has no session; `LoginPage` calls `authClient.getSession()` right after `signIn.email()` to prime the session cache before navigating away, avoiding a stale "no session" read
+- Login form fields intentionally disable browser autofill (`autoComplete="off"` / `"new-password"`) — deliberate, not an oversight; don't revert without checking with the user first
 
 **Background Jobs**
 - pg-boss or BullMQ for async email/AI processing (planned)
 
-> Note: only Frontend and Backend exist in code today. Everything else is planned — check the code, not this file, for what's actually built.
+> Note: AI, background jobs, and pgvector are still planned — check the code, not this file, for what's actually built.
 
 ## Project Structure
 
@@ -47,6 +56,9 @@ HelpDesk/
 - `bun run dev` — run client + server together
 - `bun run build` — build both
 - `cd client && bun run lint` — lint the client
+- `cd server && bun run db:migrate` — run Prisma migrations
+- `cd server && bun run db:seed` — seed the admin user
+- `cd server && bun run db:studio` — open Prisma Studio
 
 ## Deployment
 
@@ -55,4 +67,4 @@ HelpDesk/
 ## Key Conventions
 
 - Code is the source of truth — if `tech-stack.md` disagrees with the code, trust the code
-- Use **context7** MCP to pull current docs before coding against any library (React, Express, Prisma, Auth.js, etc.) — don't rely on memory for API syntax
+- Use **context7** MCP to pull current docs before coding against any library (React, Express, Prisma, better-auth, shadcn/ui, etc.) — don't rely on memory for API syntax

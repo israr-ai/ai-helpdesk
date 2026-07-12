@@ -37,6 +37,10 @@ AI-powered system to receive, classify, and respond to support tickets.
 - `RequireAuth` (`client/src/components/RequireAuth.tsx`) wraps protected routes — redirects to `/login` when `useSession()` has no session; `LoginPage` calls `authClient.getSession()` right after `signIn.email()` to prime the session cache before navigating away, avoiding a stale "no session" read
 - Login form fields intentionally disable browser autofill (`autoComplete="off"` / `"new-password"`) — deliberate, not an oversight; don't revert without checking with the user first
 
+**Route Protection**
+- `RequireAuth` (`client/src/components/RequireAuth.tsx`) takes an optional `roles?: Array<"admin" | "agent">` prop to gate a route by role — redirects to `/` if the session's role isn't in the list (redirects to `/login` if there's no session at all). Example: `/user` in `App.tsx` uses `<RequireAuth roles={["admin"]}>`
+- `NavBar.tsx` conditionally shows admin-only links (e.g. "Users") based on `session.user.role === "admin"`
+
 **Background Jobs**
 - pg-boss or BullMQ for async email/AI processing (planned)
 

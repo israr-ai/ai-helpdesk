@@ -3,6 +3,7 @@ import { NavBar } from "./components/NavBar";
 import { RequireAuth } from "./components/RequireAuth";
 import { HomePage } from "./pages/HomePage";
 import { LoginPage } from "./pages/LoginPage";
+import { UserPage } from "./pages/UserPage";
 
 function App() {
   return (
@@ -15,6 +16,14 @@ function App() {
           element={
             <RequireAuth>
               <HomePage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/user"
+          element={
+            <RequireAuth roles={["admin"]}>
+              <UserPage />
             </RequireAuth>
           }
         />

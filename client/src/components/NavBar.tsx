@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { signOut, useSession } from "../lib/auth-client";
 
 export function NavBar() {
@@ -22,9 +22,14 @@ export function NavBar() {
         </span>
 
         <div className="flex items-center gap-4">
-          <span className="hidden rounded-full bg-purple-100 px-2.5 py-0.5 text-xs font-medium capitalize text-purple-700 dark:bg-purple-500/10 dark:text-purple-300 sm:inline-block">
-            {session.user.role}
-          </span>
+          {session.user.role === "admin" && (
+            <Link
+              to="/user"
+              className="text-sm font-medium text-gray-700 hover:text-gray-900 dark:text-gray-300 dark:hover:text-gray-100"
+            >
+              Users
+            </Link>
+          )}
 
           <div className="flex items-center gap-2">
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-900 text-sm font-medium text-white dark:bg-gray-100 dark:text-gray-900">

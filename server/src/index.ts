@@ -19,7 +19,8 @@ app.get("/api/health/db", async (_req, res) => {
     await prisma.$queryRaw`SELECT 1`;
     res.json({ status: "ok" });
   } catch (err) {
-    res.status(500).json({ status: "error", message: (err as Error).message });
+    console.error("Database health check failed:", err);
+    res.status(500).json({ status: "error", message: "Database unavailable" });
   }
 });
 

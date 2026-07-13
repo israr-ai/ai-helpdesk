@@ -14,6 +14,9 @@ export const auth = betterAuth({
   advanced: {
     useSecureCookies: process.env.NODE_ENV === "production",
   },
+  rateLimit: {
+    enabled: process.env.NODE_ENV === "production",
+  },
   user: {
     additionalFields: {
       role: {

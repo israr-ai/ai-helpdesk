@@ -4,12 +4,14 @@
   "type": "module",
   "scripts": {
     "dev": "bun --watch src/index.ts",
+    "dev:e2e": "NODE_ENV=test bun --watch src/index.ts",
     "build": "bun build src/index.ts --outdir dist --target node",
     "start": "bun src/index.ts",
     "db:migrate": "bunx --bun prisma migrate dev",
     "db:generate": "bunx --bun prisma generate",
     "db:studio": "bunx --bun prisma studio",
-    "db:seed": "bun prisma/seed.ts"
+    "db:seed": "bun prisma/seed.ts",
+    "db:test:setup": "NODE_ENV=test bun prisma/ensure-test-db.ts && NODE_ENV=test bunx --bun prisma migrate deploy && NODE_ENV=test bun prisma/seed.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.8.0",

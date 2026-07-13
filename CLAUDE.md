@@ -36,6 +36,7 @@ AI-powered system to receive, classify, and respond to support tickets.
 - Client: `authClient` (`client/src/lib/auth-client.ts`) uses the `inferAdditionalFields` plugin to type the `role` field; exports `useSession`, `signIn`, `signOut`
 - `RequireAuth` (`client/src/components/RequireAuth.tsx`) wraps protected routes — redirects to `/login` when `useSession()` has no session; `LoginPage` calls `authClient.getSession()` right after `signIn.email()` to prime the session cache before navigating away, avoiding a stale "no session" read
 - Login form fields intentionally disable browser autofill (`autoComplete="off"` / `"new-password"`) — deliberate, not an oversight; don't revert without checking with the user first
+- `rateLimit.enabled` in `server/src/auth.ts` is explicitly `NODE_ENV === "production"` — this mirrors better-auth's own default (on in prod, off in dev), made explicit for consistency with `useSecureCookies`. Not new protection; extend this block (not separate middleware) for custom `window`/`max`/`customRules`
 
 **Route Protection**
 - `RequireAuth` (`client/src/components/RequireAuth.tsx`) takes an optional `roles?: Array<"admin" | "agent">` prop to gate a route by role — redirects to `/` if the session's role isn't in the list (redirects to `/login` if there's no session at all). Example: `/user` in `App.tsx` uses `<RequireAuth roles={["admin"]}>`
@@ -52,8 +53,17 @@ AI-powered system to receive, classify, and respond to support tickets.
 HelpDesk/
 ├── client/     # Vite + React frontend
 ├── server/     # Express backend (bun --watch src/index.ts)
+├── e2e/        # Playwright tests (empty — config only, no specs written yet)
+├── playwright.config.ts  # root — e2e config, isolated ports/DB (see Testing)
 ├── package.json  # root — bun workspaces, runs both together
 ```
+
+## Testing
+
+**E2E (Playwright)** — installed, configured, no tests written yet
+- Runs against dedicated ports/DB, isolated from the normal dev server — see `.claude/agents/e2e-test-writer.md` for full environment details and conventions
+- **Always use the `e2e-test-writer` subagent to write or extend specs under `e2e/**`** — don't write Playwright specs directly; it knows the seeded-credential/env-file setup, selector conventions, and what it must not touch
+- `bun run test:e2e` to run (see Commands)
 
 ## Commands
 
@@ -63,6 +73,10 @@ HelpDesk/
 - `cd server && bun run db:migrate` — run Prisma migrations
 - `cd server && bun run db:seed` — seed the admin user
 - `cd server && bun run db:studio` — open Prisma Studio
+- `bun run test:e2e` — run Playwright e2e tests (boots isolated server/client, preps `helpdesk_test` DB)
+- `bun run test:e2e:ui` — same, in Playwright's UI mode
+- `bun run test:e2e:install` — install the Chromium browser Playwright needs
+- `cd server && bun run db:test:setup` — create/migrate/seed the e2e DB manually (normally run automatically by `test:e2e`)
 
 ## Deployment
 

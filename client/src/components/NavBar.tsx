@@ -17,11 +17,11 @@ export function NavBar() {
   return (
     <header className="sticky top-0 z-10 border-b border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
-        <span className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-          Helpdesk
-        </span>
+        <div className="flex items-center gap-6">
+          <span className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+            Helpdesk
+          </span>
 
-        <div className="flex items-center gap-4">
           {session.user.role === "admin" && (
             <Link
               to="/user"
@@ -30,7 +30,9 @@ export function NavBar() {
               Users
             </Link>
           )}
+        </div>
 
+        <div className="flex items-center gap-4">
           <div className="flex items-center gap-2">
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-900 text-sm font-medium text-white dark:bg-gray-100 dark:text-gray-900">
               {initial}

@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import axios from "axios";
+import { useQuery } from "@tanstack/react-query";
 import { useSession } from "../lib/auth-client";
 
 const quickLinks = [
@@ -18,17 +19,19 @@ const quickLinks = [
 
 export function HomePage() {
   const { data: session } = useSession();
-  const [apiStatus, setApiStatus] = useState("Checking API...");
+  const { data: health, isPending, isError } = useQuery({
+    queryKey: ["health"],
+    queryFn: async () => {
+      const res = await axios.get<{ status: string }>("/api/health");
+      return res.data;
+    },
+  });
 
-  useEffect(() => {
-    fetch("/api/health")
-      .then((res) => {
-        if (!res.ok) throw new Error(`Request failed with status ${res.status}`);
-        return res.json();
-      })
-      .then((data) => setApiStatus(`API status: ${data.status}`))
-      .catch(() => setApiStatus("API unreachable"));
-  }, []);
+  const apiStatus = isPending
+    ? "Checking API..."
+    : isError
+      ? "API unreachable"
+      : `API status: ${health.status}`;
 
   return (
     <div className="min-h-[calc(100svh-4rem)] bg-gray-50 dark:bg-gray-950">

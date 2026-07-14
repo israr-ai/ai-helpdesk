@@ -18,9 +18,12 @@ export function NavBar() {
     <header className="sticky top-0 z-10 border-b border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
         <div className="flex items-center gap-6">
-          <span className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+          <Link
+            to="/"
+            className="text-lg font-semibold text-gray-900 dark:text-gray-100"
+          >
             Helpdesk
-          </span>
+          </Link>
 
           {session.user.role === "admin" && (
             <Link

@@ -1,5 +1,6 @@
 import axios from "axios";
 import { useQuery } from "@tanstack/react-query";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface UserRow {
   id: string;
@@ -31,11 +32,7 @@ export function UserPage() {
           <p className="mt-6 text-sm text-red-600 dark:text-red-400">Could not load users.</p>
         )}
 
-        {isPending && (
-          <p className="mt-6 text-sm text-gray-500 dark:text-gray-400">Loading users…</p>
-        )}
-
-        {users && (
+        {!isError && (
           <div className="mt-6 overflow-hidden rounded-xl border border-gray-200 dark:border-gray-800">
             <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-800">
               <thead className="bg-gray-100 dark:bg-gray-900">
@@ -55,7 +52,25 @@ export function UserPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200 bg-white dark:divide-gray-800 dark:bg-gray-900">
-                {users.map((user) => (
+                {isPending &&
+                  Array.from({ length: 5 }).map((_, i) => (
+                    <tr key={i}>
+                      <td className="px-4 py-3">
+                        <Skeleton className="h-4 w-32" />
+                      </td>
+                      <td className="px-4 py-3">
+                        <Skeleton className="h-4 w-40" />
+                      </td>
+                      <td className="px-4 py-3">
+                        <Skeleton className="h-4 w-16" />
+                      </td>
+                      <td className="px-4 py-3">
+                        <Skeleton className="h-4 w-24" />
+                      </td>
+                    </tr>
+                  ))}
+
+                {users?.map((user) => (
                   <tr key={user.id}>
                     <td className="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">
                       {user.name}
@@ -71,7 +86,8 @@ export function UserPage() {
                     </td>
                   </tr>
                 ))}
-                {users.length === 0 && (
+
+                {users?.length === 0 && (
                   <tr>
                     <td
                       colSpan={4}

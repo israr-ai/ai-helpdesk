@@ -29,8 +29,8 @@ AI-powered system to receive, classify, and respond to support tickets.
 
 **Auth**
 - better-auth with database sessions (installed — `server/src/auth.ts`, `client/src/lib/auth-client.ts`)
-- Email + password only, **sign-up disabled** (`disableSignUp: true`) — no self-service registration. Users are provisioned directly in the DB; see `server/prisma/seed.ts` (reads `SEED_ADMIN_EMAIL`/`SEED_ADMIN_PASSWORD` from env, creates one admin via Prisma + `better-auth/crypto`'s `hashPassword`)
-- `User`/`Session`/`Account` Prisma models; `role` is a required additional field (`admin` | `agent` enum) set at creation only — `input: false` means it can't be set through the auth API
+- Email + password, **self-service sign-up enabled** (`disableSignUp: false`) — public registration at `/register` (`client/src/pages/RegisterPage.tsx`), calls `signUp.email({ name, email, password })`. The seed admin (`server/prisma/seed.ts`, reads `SEED_ADMIN_EMAIL`/`SEED_ADMIN_PASSWORD`, creates via Prisma + `better-auth/crypto`'s `hashPassword`) still exists as the initial admin bootstrap
+- `User`/`Session`/`Account` Prisma models; `role` is a required additional field (`admin` | `agent` enum), defaults to `agent` (`schema.prisma`) and is set at creation only — `input: false` means it can't be set through the auth API, so self-registered users can never grant themselves `admin`
 - Server mounts the handler at `app.all("/api/auth/*splat", toNodeHandler(auth))` **before** `express.json()` — better-auth needs the raw request, so that ordering must not change
 - `trustedOrigins` comes from the `CLIENT_URL` env var; Vite proxies `/api/*` to `http://localhost:3001` in dev (`client/vite.config.ts`)
 - Client: `authClient` (`client/src/lib/auth-client.ts`) uses the `inferAdditionalFields` plugin to type the `role` field; exports `useSession`, `signIn`, `signOut`
@@ -79,6 +79,7 @@ HelpDesk/
 - `cd server && bun run db:test:setup` — create/migrate/seed the e2e DB manually (normally run automatically by `test:e2e`)
 
 ## Deployment
+
 
 - Target: Vercel (frontend) + Neon/Supabase (Postgres) — planned, not yet configured
 

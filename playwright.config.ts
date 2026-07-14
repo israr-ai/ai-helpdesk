@@ -8,10 +8,11 @@ const CLIENT_URL = "http://localhost:5174";
 
 export default defineConfig({
   testDir: "./e2e",
+  outputDir: "./e2e/test-results",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  reporter: "html",
+  reporter: [["html", { outputFolder: "./e2e/playwright-report" }]],
   use: {
     baseURL: CLIENT_URL,
     trace: "on-first-retry",

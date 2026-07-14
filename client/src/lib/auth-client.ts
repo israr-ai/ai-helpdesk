@@ -7,10 +7,11 @@ export const authClient = createAuthClient({
       user: {
         role: {
           type: ["admin", "agent"],
+          input: false,
         },
       },
     }),
   ],
 });
 
-export const { useSession, signIn, signOut } = authClient;
+export const { useSession, signIn, signUp, signOut } = authClient;

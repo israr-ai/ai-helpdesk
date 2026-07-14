@@ -9,7 +9,7 @@ if (!process.env.CLIENT_URL) {
 
 export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: "postgresql" }),
-  emailAndPassword: { enabled: true, disableSignUp: true },
+  emailAndPassword: { enabled: true, disableSignUp: false },
   trustedOrigins: [process.env.CLIENT_URL],
   advanced: {
     useSecureCookies: process.env.NODE_ENV === "production",

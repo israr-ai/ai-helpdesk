@@ -23,6 +23,7 @@ export const auth = betterAuth({
         type: Object.values(Role),
         required: true,
         input: false,
+        defaultValue: "agent" satisfies Role,
       },
     },
   },

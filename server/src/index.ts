@@ -2,6 +2,7 @@ import express from "express";
 import { toNodeHandler } from "better-auth/node";
 import { auth } from "./auth";
 import { prisma } from "./db";
+import { errorHandler } from "./middleware/errorHandler";
 import { usersRouter } from "./routes/users";
 
 const app = express();
@@ -26,6 +27,8 @@ app.get("/api/health/db", async (_req, res) => {
     res.status(500).json({ status: "error", message: "Database unavailable" });
   }
 });
+
+app.use(errorHandler);
 
 app.listen(port, () => {
   console.log(`Server listening on http://localhost:${port}`);

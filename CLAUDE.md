@@ -88,6 +88,10 @@ Customer Response
 **Backend**
 * Express 5 + TypeScript
 * Runs with Bun (`bun --watch`)
+* zod (request body validation) — schemas shared with the frontend via the **core** package
+
+**Shared**
+* `core` — a Bun workspace package holding code (zod schemas) used by both `client` and `server`
 
 **Database**
 * PostgreSQL + Prisma ORM
@@ -114,12 +118,14 @@ HelpDesk/
 ├── client/      Frontend app (React)
 ├── server/      Backend API (Express)
 │   └── prisma/  Database schema and migrations
+├── core/        Shared code (zod schemas) used by both client and server
 ├── e2e/         End-to-end tests (Playwright)
 ```
 
 * **client/** — everything the user sees: pages, components, forms.
 * **server/** — the API, authentication logic, and database access.
 * **server/prisma/** — the database schema, migrations, and seed script.
+* **core/** — a workspace package (`workspace:*`) for code shared between `client` and `server`, currently zod validation schemas. Ships raw TypeScript (no build step) — `client`/`server` import it directly, e.g. `import { createUserSchema } from "core"`.
 * **e2e/** — automated browser tests that check real user flows (login, routes, etc.).
 * **client/src/\*\*/\*.test.tsx** — component tests (Vitest + React Testing Library), sit next to the component they test.
 
@@ -223,6 +229,17 @@ Not yet configured — this is the plan for when the project is ready to go live
 
 **Frontend Conventions**
 * API calls use axios + TanStack Query (`useQuery`/`useMutation`) — not raw `fetch`, not manual `useEffect`/`useState` fetch logic.
+* Forms use **react-hook-form** + **zod** (`useForm({ resolver: zodResolver(schema) })`) — not manual `useState` per field with hand-rolled validation. See `client/src/components/CreateUserDialog.tsx` or `client/src/pages/RegisterPage.tsx` for the pattern.
+
+**Backend Conventions**
+* Request bodies are validated with **zod** schemas — not manual `if` checks. Use `schema.safeParse(req.body)` and, on failure, respond with `z.prettifyError(result.error)` so the error message stays human-readable instead of a raw zod error object.
+* When setting a user's `role` in code, use the generated **`Role` enum** (`import { Role } from "../generated/prisma/client"`, e.g. `Role.agent`) — not a hardcoded string like `"agent"`.
+* Don't wrap async route handlers in `try/catch` just to turn an error into a JSON response. Express 5 automatically forwards a rejected promise from an async handler to the error-handling middleware — let it throw, and handle it once in `server/src/middleware/errorHandler.ts` (registered last, via `app.use(errorHandler)`).
+
+**Shared Code Conventions**
+* Any zod schema used for validating data that crosses the client/server boundary (e.g. a form the frontend submits and the backend also validates) belongs in the **`core`** package, not duplicated in both places. Define it once in `core/src/schemas/<name>.ts`, export it from `core/src/index.ts`, and import it the same way from both sides: `import { createUserSchema } from "core"`.
+* Client-side, pass the shared schema straight to `zodResolver(...)`. Server-side, call `.safeParse(...)` on the same schema. If you also need the inferred TS type, export it alongside the schema (e.g. `export type CreateUserInput = z.infer<typeof createUserSchema>`) instead of re-declaring it.
+* `core` has no build step — it exports raw `.ts` source directly (see its `package.json` `exports` field), so there's nothing to run or rebuild after editing it; both apps pick up changes immediately.
 
 **Docs & Tooling**
 * Code is the source of truth. If a doc (like `tech-stack.md`) disagrees with the code, trust the code.

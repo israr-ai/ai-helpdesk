@@ -121,6 +121,7 @@ HelpDesk/
 * **server/** — the API, authentication logic, and database access.
 * **server/prisma/** — the database schema, migrations, and seed script.
 * **e2e/** — automated browser tests that check real user flows (login, routes, etc.).
+* **client/src/\*\*/\*.test.tsx** — component tests (Vitest + React Testing Library), sit next to the component they test.
 
 ---
 
@@ -182,6 +183,9 @@ cd server && bun run db:seed      # create the first admin account
 cd server && bun run db:studio    # open a database viewer
 
 bun run test:e2e          # run end-to-end tests
+
+cd client && bun run test             # run component tests once
+cd client && bun run test:component   # run component tests in watch mode (use while writing tests)
 ```
 
 ---
@@ -226,3 +230,4 @@ Not yet configured — this is the plan for when the project is ready to go live
 * Build phases / roadmap → `implementation-plan.md`
 * Use the **context7** tool to check current library docs (React, Express, Prisma, better-auth, shadcn/ui) instead of relying on memory.
 * Always use the **e2e-test-writer** subagent to write or update tests in `e2e/` — don't write Playwright specs by hand.
+* Component tests live in `client/src` as `*.test.tsx` next to the component (e.g. `UserPage.tsx` → `UserPage.test.tsx`), using Vitest + React Testing Library. Mock `axios` with `vi.mock("axios")` instead of hitting the real server. For components that use TanStack Query, render with `renderWithQuery()` from `client/src/test/renderWithQuery.tsx` instead of wrapping `QueryClientProvider` by hand.

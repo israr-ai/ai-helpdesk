@@ -11,6 +11,7 @@
     "db:generate": "bunx --bun prisma generate",
     "db:studio": "bunx --bun prisma studio",
     "db:seed": "bun prisma/seed.ts",
+    "db:seed:tickets": "bun prisma/seed-tickets.ts",
     "db:test:setup": "NODE_ENV=test bun prisma/ensure-test-db.ts && NODE_ENV=test bunx --bun prisma migrate deploy && NODE_ENV=test bun prisma/seed.ts"
   },
   "dependencies": {

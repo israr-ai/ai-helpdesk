@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import axios from "axios";
 import { TicketCategory } from "core";
 import { renderWithQuery } from "@/test/renderWithQuery";
@@ -62,7 +63,9 @@ describe("TicketsTable", () => {
       within(row).getByText(new Date(orderTicket.createdAt).toLocaleDateString()),
     ).toBeInTheDocument();
 
-    expect(mockedAxios.get).toHaveBeenCalledWith("/api/tickets");
+    expect(mockedAxios.get).toHaveBeenCalledWith("/api/tickets", {
+      params: { sortBy: "createdAt", sortOrder: "desc" },
+    });
   });
 
   it('shows "—" for a null sender name and a null category', async () => {
@@ -101,5 +104,85 @@ describe("TicketsTable", () => {
 
     expect(await screen.findByText("Could not load tickets.")).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
+  it("requests server-side sorting when a sortable header is clicked", async () => {
+    mockedAxios.get.mockResolvedValue({ data: { tickets: [orderTicket] } });
+    const user = userEvent.setup();
+
+    renderWithQuery(<TicketsTable />);
+    await screen.findByText(orderTicket.subject);
+
+    await user.click(screen.getByRole("button", { name: /subject/i }));
+
+    expect(mockedAxios.get).toHaveBeenLastCalledWith("/api/tickets", {
+      params: { sortBy: "subject", sortOrder: "asc" },
+    });
+
+    await user.click(screen.getByRole("button", { name: /subject/i }));
+
+    expect(mockedAxios.get).toHaveBeenLastCalledWith("/api/tickets", {
+      params: { sortBy: "subject", sortOrder: "desc" },
+    });
+  });
+
+  it("does not render a sort control for the Sender column", async () => {
+    mockedAxios.get.mockResolvedValue({ data: { tickets: [orderTicket] } });
+
+    renderWithQuery(<TicketsTable />);
+    await screen.findByText(orderTicket.subject);
+
+    expect(screen.queryByRole("button", { name: /sender/i })).not.toBeInTheDocument();
+    expect(screen.getByText("Sender")).toBeInTheDocument();
+  });
+
+  it("requests tickets filtered by status when the status filter changes", async () => {
+    mockedAxios.get.mockResolvedValue({ data: { tickets: [orderTicket] } });
+    const user = userEvent.setup();
+
+    renderWithQuery(<TicketsTable />);
+    await screen.findByText(orderTicket.subject);
+
+    await user.selectOptions(screen.getByDisplayValue("All statuses"), "resolved");
+
+    await waitFor(() =>
+      expect(mockedAxios.get).toHaveBeenLastCalledWith("/api/tickets", {
+        params: { sortBy: "createdAt", sortOrder: "desc", status: "resolved" },
+      }),
+    );
+  });
+
+  it('requests uncategorized tickets when the category filter is set to "Uncategorized"', async () => {
+    mockedAxios.get.mockResolvedValue({ data: { tickets: [orderTicket] } });
+    const user = userEvent.setup();
+
+    renderWithQuery(<TicketsTable />);
+    await screen.findByText(orderTicket.subject);
+
+    await user.selectOptions(screen.getByDisplayValue("All categories"), "uncategorized");
+
+    await waitFor(() =>
+      expect(mockedAxios.get).toHaveBeenLastCalledWith("/api/tickets", {
+        params: { sortBy: "createdAt", sortOrder: "desc", category: "uncategorized" },
+      }),
+    );
+  });
+
+  it("debounces the sender search before requesting", async () => {
+    mockedAxios.get.mockResolvedValue({ data: { tickets: [orderTicket] } });
+    const user = userEvent.setup();
+
+    renderWithQuery(<TicketsTable />);
+    await screen.findByText(orderTicket.subject);
+
+    await user.type(screen.getByPlaceholderText(/search sender/i), "jane");
+
+    await waitFor(
+      () =>
+        expect(mockedAxios.get).toHaveBeenLastCalledWith("/api/tickets", {
+          params: { sortBy: "createdAt", sortOrder: "desc", sender: "jane" },
+        }),
+      { timeout: 1000 },
+    );
   });
 });

@@ -103,6 +103,7 @@ Customer Response
 - react-hook-form + zod (form validation)
 - react-router-dom (routing)
 - axios + TanStack Query (data fetching)
+- TanStack Table (table rendering/sorting)
 
 **Backend**
 - Express 5 + TypeScript

@@ -1,12 +1,30 @@
 import { z } from "zod";
 
-export type TicketStatus = "open" | "resolved" | "closed";
+export const TICKET_STATUSES = ["open", "resolved", "closed"] as const;
+export type TicketStatus = (typeof TICKET_STATUSES)[number];
 
 export enum TicketCategory {
   general_question = "general_question",
   technical_question = "technical_question",
   refund_request = "refund_request",
 }
+
+export const TICKET_SORT_FIELDS = ["subject", "status", "category", "createdAt"] as const;
+export type TicketSortField = (typeof TICKET_SORT_FIELDS)[number];
+
+// Sentinel for "category is null" — lets the category filter offer an
+// "Uncategorized" option alongside the real TicketCategory values.
+export const UNCATEGORIZED = "uncategorized" as const;
+
+export const ticketsQuerySchema = z.object({
+  sortBy: z.enum(TICKET_SORT_FIELDS).default("createdAt"),
+  sortOrder: z.enum(["asc", "desc"]).default("desc"),
+  status: z.enum(TICKET_STATUSES).optional(),
+  category: z.enum([...Object.values(TicketCategory), UNCATEGORIZED]).optional(),
+  sender: z.string().trim().min(1).optional(),
+});
+
+export type TicketsQuery = z.infer<typeof ticketsQuerySchema>;
 
 export const receiveEmailSchema = z.object({
   fromEmail: z.email("Please provide a valid email address"),

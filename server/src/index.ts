@@ -4,6 +4,7 @@ import { auth } from "./auth";
 import { prisma } from "./db";
 import { errorHandler } from "./middleware/errorHandler";
 import { usersRouter } from "./routes/users";
+import { webhooksRouter } from "./routes/webhooks";
 
 const app = express();
 const port = process.env.PORT ?? 3001;
@@ -13,6 +14,7 @@ app.all("/api/auth/*splat", toNodeHandler(auth));
 app.use(express.json());
 
 app.use("/api/users", usersRouter);
+app.use("/api/webhooks", webhooksRouter);
 
 app.get("/api/health", (_req, res) => {
   res.json({ status: "ok" });

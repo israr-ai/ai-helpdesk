@@ -1,9 +1,9 @@
 import { Router } from "express";
 import { createUserSchema, updateUserSchema } from "core";
-import { z } from "zod";
 import { auth } from "../auth";
 import { prisma } from "../db";
 import { Role } from "../generated/prisma/client";
+import { validateBody } from "../lib/validateBody";
 import { requireRole } from "../middleware/requireRole";
 
 export const usersRouter = Router();
@@ -19,14 +19,10 @@ usersRouter.get("/", requireRole(["admin"]), async (_req, res) => {
 });
 
 usersRouter.post("/", requireRole(["admin"]), async (req, res) => {
-  const parsed = createUserSchema.safeParse(req.body);
+  const data = validateBody(createUserSchema, req.body, res);
+  if (!data) return;
 
-  if (!parsed.success) {
-    res.status(400).json({ error: z.prettifyError(parsed.error) });
-    return;
-  }
-
-  const { name, email, password, role } = parsed.data;
+  const { name, email, password, role } = data;
 
   const { user: createdUser } = await auth.api.signUpEmail({
     body: { name, email, password },
@@ -42,15 +38,11 @@ usersRouter.post("/", requireRole(["admin"]), async (req, res) => {
 });
 
 usersRouter.put<{ id: string }>("/:id", requireRole(["admin"]), async (req, res) => {
-  const parsed = updateUserSchema.safeParse(req.body);
-
-  if (!parsed.success) {
-    res.status(400).json({ error: z.prettifyError(parsed.error) });
-    return;
-  }
+  const data = validateBody(updateUserSchema, req.body, res);
+  if (!data) return;
 
   const { id } = req.params;
-  const { name, email, password, role } = parsed.data;
+  const { name, email, password, role } = data;
 
   if (password) {
     const ctx = await auth.$context;

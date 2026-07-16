@@ -1,6 +1,7 @@
 import axios from "axios";
 import { useQuery } from "@tanstack/react-query";
-import { PencilIcon } from "lucide-react";
+import { Role, type Role as RoleType } from "core";
+import { PencilIcon, TrashIcon } from "lucide-react";
 import { RoleBadge } from "@/components/RoleBadge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -9,15 +10,16 @@ export interface UserRow {
   id: string;
   name: string;
   email: string;
-  role: "admin" | "agent";
+  role: RoleType;
   createdAt: string;
 }
 
 interface UsersTableProps {
   onEditUser: (user: UserRow) => void;
+  onDeleteUser: (user: UserRow) => void;
 }
 
-export function UsersTable({ onEditUser }: UsersTableProps) {
+export function UsersTable({ onEditUser, onDeleteUser }: UsersTableProps) {
   const {
     data: users,
     isPending,
@@ -96,6 +98,16 @@ export function UsersTable({ onEditUser }: UsersTableProps) {
                   onClick={() => onEditUser(user)}
                 >
                   <PencilIcon />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`Delete ${user.name}`}
+                  disabled={user.role === Role.admin}
+                  title={user.role === Role.admin ? "Admin accounts cannot be deleted" : undefined}
+                  onClick={() => onDeleteUser(user)}
+                >
+                  <TrashIcon />
                 </Button>
               </td>
             </tr>

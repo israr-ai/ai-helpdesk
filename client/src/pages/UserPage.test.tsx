@@ -3,6 +3,7 @@ import { cleanup, screen, within } from "@testing-library/react";
 
 import userEvent from "@testing-library/user-event";
 import axios from "axios";
+import { Role } from "core";
 import { renderWithQuery } from "@/test/renderWithQuery";
 import { UserPage } from "./UserPage";
 
@@ -18,14 +19,14 @@ const users = [
     id: "1",
     name: "Ada Lovelace",
     email: "ada@example.com",
-    role: "admin" as const,
+    role: Role.admin,
     createdAt: "2026-01-15T00:00:00.000Z",
   },
   {
     id: "2",
     name: "Grace Hopper",
     email: "grace@example.com",
-    role: "agent" as const,
+    role: Role.agent,
     createdAt: "2026-02-20T00:00:00.000Z",
   },
 ];
@@ -61,14 +62,14 @@ describe("UserPage", () => {
 
     const adaRow = screen.getByText("Ada Lovelace").closest("tr")!;
     expect(within(adaRow).getByText("ada@example.com")).toBeInTheDocument();
-    expect(within(adaRow).getByText("admin")).toBeInTheDocument();
+    expect(within(adaRow).getByText(Role.admin)).toBeInTheDocument();
     expect(
       within(adaRow).getByText(new Date(users[0].createdAt).toLocaleDateString()),
     ).toBeInTheDocument();
 
     const graceRow = screen.getByText("Grace Hopper").closest("tr")!;
     expect(within(graceRow).getByText("grace@example.com")).toBeInTheDocument();
-    expect(within(graceRow).getByText("agent")).toBeInTheDocument();
+    expect(within(graceRow).getByText(Role.agent)).toBeInTheDocument();
 
     expect(mockedAxios.get).toHaveBeenCalledWith("/api/users");
   });
@@ -130,6 +131,47 @@ describe("UserPage", () => {
       await user.keyboard("{Escape}");
 
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("Delete user dialog", () => {
+    it("disables the delete button for admin users", async () => {
+      mockedAxios.get.mockResolvedValue({ data: { users } });
+      renderUserPage();
+
+      await screen.findByText("Ada Lovelace");
+
+      expect(screen.getByRole("button", { name: "Delete Ada Lovelace" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Delete Grace Hopper" })).not.toBeDisabled();
+    });
+
+    it("shows a confirmation dialog when the delete button is clicked", async () => {
+      mockedAxios.get.mockResolvedValue({ data: { users } });
+      const user = userEvent.setup();
+      renderUserPage();
+
+      await screen.findByText("Grace Hopper");
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "Delete Grace Hopper" }));
+
+      expect(await screen.findByRole("dialog")).toBeInTheDocument();
+      expect(screen.getByText("Are you sure you want to delete Grace Hopper?")).toBeInTheDocument();
+    });
+
+    it("hides the dialog without deleting when Cancel is clicked", async () => {
+      mockedAxios.get.mockResolvedValue({ data: { users } });
+      const user = userEvent.setup();
+      renderUserPage();
+
+      await screen.findByText("Grace Hopper");
+      await user.click(screen.getByRole("button", { name: "Delete Grace Hopper" }));
+      expect(await screen.findByRole("dialog")).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(mockedAxios.delete).not.toHaveBeenCalled();
     });
   });
 

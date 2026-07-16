@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { type Role } from "core";
 import { Navigate } from "react-router-dom";
 import { useSession } from "../lib/auth-client";
 
@@ -7,7 +8,7 @@ export function RequireAuth({
   roles,
 }: {
   children: ReactNode;
-  roles?: Array<"admin" | "agent">;
+  roles?: Array<Role>;
 }) {
   const { data: session, isPending } = useSession();
 

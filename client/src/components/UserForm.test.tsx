@@ -2,13 +2,19 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axios from "axios";
+import { Role } from "core";
 import { renderWithQuery } from "@/test/renderWithQuery";
 import { UserForm } from "./UserForm";
 
 vi.mock("axios");
 const mockedAxios = vi.mocked(axios, true);
 
-const existingUser = { id: "user-1", name: "Ada Lovelace", email: "ada@example.com" };
+const existingUser = {
+  id: "user-1",
+  name: "Ada Lovelace",
+  email: "ada@example.com",
+  role: Role.agent,
+};
 
 function renderForm(onSuccess = vi.fn()) {
   renderWithQuery(<UserForm onSuccess={onSuccess} />);
@@ -24,6 +30,7 @@ async function fillValidForm(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText("Name"), "Ada Lovelace");
   await user.type(screen.getByLabelText("Email"), "ada@example.com");
   await user.type(screen.getByLabelText("Password"), "password123");
+  await user.selectOptions(screen.getByLabelText("Role"), Role.agent);
 }
 
 afterEach(() => {
@@ -38,6 +45,7 @@ describe("UserForm (create mode)", () => {
     expect(screen.getByLabelText("Name")).toBeInTheDocument();
     expect(screen.getByLabelText("Email")).toBeInTheDocument();
     expect(screen.getByLabelText("Password")).toBeInTheDocument();
+    expect(screen.getByLabelText("Role")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Create user" })).toBeInTheDocument();
   });
 
@@ -52,6 +60,7 @@ describe("UserForm (create mode)", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Please enter a valid email address")).toBeInTheDocument();
     expect(screen.getByText("Password must be at least 8 characters")).toBeInTheDocument();
+    expect(screen.getByText("Please select a role")).toBeInTheDocument();
     expect(mockedAxios.post).not.toHaveBeenCalled();
     expect(onSuccess).not.toHaveBeenCalled();
   });
@@ -69,6 +78,7 @@ describe("UserForm (create mode)", () => {
         name: "Ada Lovelace",
         email: "ada@example.com",
         password: "password123",
+        role: Role.agent,
       }),
     );
     await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
@@ -85,6 +95,7 @@ describe("UserForm (create mode)", () => {
     await waitFor(() => expect(screen.getByLabelText("Name")).toHaveValue(""));
     expect(screen.getByLabelText("Email")).toHaveValue("");
     expect(screen.getByLabelText("Password")).toHaveValue("");
+    expect(screen.getByLabelText("Role")).toHaveValue("");
   });
 
   it("shows the server error message when the API call fails", async () => {
@@ -144,6 +155,7 @@ describe("UserForm (edit mode)", () => {
     expect(screen.getByLabelText("Name")).toHaveValue("Ada Lovelace");
     expect(screen.getByLabelText("Email")).toHaveValue("ada@example.com");
     expect(screen.getByLabelText("Password")).toHaveValue("");
+    expect(screen.getByLabelText("Role")).toHaveValue(Role.agent);
     expect(screen.getByText("Leave blank to keep the current password.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save changes" })).toBeInTheDocument();
   });
@@ -162,6 +174,7 @@ describe("UserForm (edit mode)", () => {
         name: "Ada King",
         email: "ada@example.com",
         password: "",
+        role: Role.agent,
       }),
     );
     await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
@@ -180,6 +193,7 @@ describe("UserForm (edit mode)", () => {
         name: "Ada Lovelace",
         email: "ada@example.com",
         password: "newpassword123",
+        role: Role.agent,
       }),
     );
   });

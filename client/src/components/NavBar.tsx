@@ -1,3 +1,4 @@
+import { Role } from "core";
 import { Link, useNavigate } from "react-router-dom";
 import { signOut, useSession } from "../lib/auth-client";
 
@@ -25,7 +26,7 @@ export function NavBar() {
             Helpdesk
           </Link>
 
-          {session.user.role === "admin" && (
+          {session.user.role === Role.admin && (
             <Link
               to="/user"
               className="text-sm font-medium text-gray-700 hover:text-gray-900 dark:text-gray-300 dark:hover:text-gray-100"

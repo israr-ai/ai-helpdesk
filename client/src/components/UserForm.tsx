@@ -1,5 +1,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { createUserSchema, updateUserSchema, type CreateUserInput, type UpdateUserInput } from "core";
+import {
+  createUserSchema,
+  Role,
+  updateUserSchema,
+  type CreateUserInput,
+  type UpdateUserInput,
+} from "core";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import axios from "axios";
@@ -14,6 +20,7 @@ interface UserFormUser {
   id: string;
   name: string;
   email: string;
+  role: Role;
 }
 
 interface UserFormProps {
@@ -33,7 +40,7 @@ export function UserForm({ user, onSuccess }: UserFormProps) {
     formState: { errors, isSubmitting },
   } = useForm<CreateUserInput | UpdateUserInput>({
     resolver: zodResolver(isEditing ? updateUserSchema : createUserSchema),
-    defaultValues: { name: user?.name ?? "", email: user?.email ?? "", password: "" },
+    defaultValues: { name: user?.name ?? "", email: user?.email ?? "", password: "", role: user?.role },
   });
 
   const saveUser = useMutation({
@@ -85,6 +92,23 @@ export function UserForm({ user, onSuccess }: UserFormProps) {
         {errors.password && (
           <p className="text-sm text-destructive">{errors.password.message}</p>
         )}
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="user-role">Role</Label>
+        <select
+          id="user-role"
+          defaultValue=""
+          className="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30"
+          {...register("role")}
+        >
+          <option value="" disabled>
+            Select a role
+          </option>
+          <option value={Role.agent}>Agent</option>
+          <option value={Role.admin}>Admin</option>
+        </select>
+        {errors.role && <p className="text-sm text-destructive">{errors.role.message}</p>}
       </div>
 
       {error && (

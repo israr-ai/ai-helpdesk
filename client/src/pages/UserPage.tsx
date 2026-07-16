@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { DeleteUserDialog } from "@/components/DeleteUserDialog";
 import { UserForm } from "@/components/UserForm";
 import { UsersTable, type UserRow } from "@/components/UsersTable";
 import { Button } from "@/components/ui/button";
@@ -10,7 +11,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-type UserDialogState = { mode: "create" } | { mode: "edit"; user: UserRow };
+type UserDialogState =
+  | { mode: "create" }
+  | { mode: "edit"; user: UserRow }
+  | { mode: "delete"; user: UserRow };
 
 export function UserPage() {
   const [dialogState, setDialogState] = useState<UserDialogState | null>(null);
@@ -23,21 +27,40 @@ export function UserPage() {
           <Button onClick={() => setDialogState({ mode: "create" })}>Create user</Button>
         </div>
 
-        <UsersTable onEditUser={(user) => setDialogState({ mode: "edit", user })} />
+        <UsersTable
+          onEditUser={(user) => setDialogState({ mode: "edit", user })}
+          onDeleteUser={(user) => setDialogState({ mode: "delete", user })}
+        />
       </div>
 
       <Dialog open={dialogState !== null} onOpenChange={(open) => !open && setDialogState(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{dialogState?.mode === "edit" ? "Edit user" : "Create user"}</DialogTitle>
+            <DialogTitle>
+              {dialogState?.mode === "edit"
+                ? "Edit user"
+                : dialogState?.mode === "delete"
+                  ? "Delete user"
+                  : "Create user"}
+            </DialogTitle>
             <DialogDescription>
               {dialogState?.mode === "edit"
                 ? `Update account details for ${dialogState.user.name}.`
-                : "Add a new agent account."}
+                : dialogState?.mode === "delete"
+                  ? `Are you sure you want to delete ${dialogState.user.name}?`
+                  : "Add a new agent account."}
             </DialogDescription>
           </DialogHeader>
 
-          {dialogState && (
+          {dialogState?.mode === "delete" && (
+            <DeleteUserDialog
+              user={dialogState.user}
+              onSuccess={() => setDialogState(null)}
+              onCancel={() => setDialogState(null)}
+            />
+          )}
+
+          {dialogState && dialogState.mode !== "delete" && (
             <UserForm
               user={dialogState.mode === "edit" ? dialogState.user : undefined}
               onSuccess={() => setDialogState(null)}

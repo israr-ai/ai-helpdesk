@@ -10,6 +10,7 @@ export const usersRouter = Router();
 
 usersRouter.get("/", requireRole(["admin"]), async (_req, res) => {
   const users = await prisma.user.findMany({
+    where: { deletedAt: null },
     select: { id: true, name: true, email: true, role: true, createdAt: true },
     orderBy: { createdAt: "asc" },
   });
@@ -25,7 +26,7 @@ usersRouter.post("/", requireRole(["admin"]), async (req, res) => {
     return;
   }
 
-  const { name, email, password } = parsed.data;
+  const { name, email, password, role } = parsed.data;
 
   const { user: createdUser } = await auth.api.signUpEmail({
     body: { name, email, password },
@@ -33,7 +34,7 @@ usersRouter.post("/", requireRole(["admin"]), async (req, res) => {
 
   const user = await prisma.user.update({
     where: { id: createdUser.id },
-    data: { role: Role.agent },
+    data: { role },
     select: { id: true, name: true, email: true, role: true, createdAt: true },
   });
 
@@ -49,7 +50,7 @@ usersRouter.put<{ id: string }>("/:id", requireRole(["admin"]), async (req, res)
   }
 
   const { id } = req.params;
-  const { name, email, password } = parsed.data;
+  const { name, email, password, role } = parsed.data;
 
   if (password) {
     const ctx = await auth.$context;
@@ -72,9 +73,35 @@ usersRouter.put<{ id: string }>("/:id", requireRole(["admin"]), async (req, res)
 
   const user = await prisma.user.update({
     where: { id },
-    data: { name, email },
+    data: { name, email, role },
     select: { id: true, name: true, email: true, role: true, createdAt: true },
   });
 
   res.json({ user });
+});
+
+usersRouter.delete<{ id: string }>("/:id", requireRole(["admin"]), async (req, res) => {
+  const { id } = req.params;
+
+  const user = await prisma.user.findUnique({
+    where: { id },
+    select: { role: true, deletedAt: true },
+  });
+
+  if (!user || user.deletedAt) {
+    res.status(404).json({ error: "User not found" });
+    return;
+  }
+
+  if (user.role === Role.admin) {
+    res.status(400).json({ error: "Admin accounts cannot be deleted" });
+    return;
+  }
+
+  await prisma.user.update({ where: { id }, data: { deletedAt: new Date() } });
+
+  const ctx = await auth.$context;
+  await ctx.internalAdapter.deleteUserSessions(id);
+
+  res.status(204).send();
 });

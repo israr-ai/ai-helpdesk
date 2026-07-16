@@ -1,3 +1,4 @@
+import { Role } from "core";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { NavBar } from "./components/NavBar";
 import { RequireAuth } from "./components/RequireAuth";
@@ -24,7 +25,7 @@ function App() {
         <Route
           path="/user"
           element={
-            <RequireAuth roles={["admin"]}>
+            <RequireAuth roles={[Role.admin]}>
               <UserPage />
             </RequireAuth>
           }

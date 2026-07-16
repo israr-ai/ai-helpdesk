@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { Role } from "./generated/prisma/client";
 import { prisma } from "./db";
@@ -24,6 +25,24 @@ export const auth = betterAuth({
         required: true,
         input: false,
         defaultValue: "agent" satisfies Role,
+      },
+    },
+  },
+  databaseHooks: {
+    session: {
+      create: {
+        before: async (session) => {
+          const user = await prisma.user.findUnique({
+            where: { id: session.userId },
+            select: { deletedAt: true },
+          });
+
+          if (user?.deletedAt) {
+            throw new APIError("FORBIDDEN", {
+              message: "This account has been deleted.",
+            });
+          }
+        },
       },
     },
   },

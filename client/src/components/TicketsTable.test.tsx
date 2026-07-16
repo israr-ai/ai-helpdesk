@@ -1,0 +1,105 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, screen, within } from "@testing-library/react";
+import axios from "axios";
+import { TicketCategory } from "core";
+import { renderWithQuery } from "@/test/renderWithQuery";
+import { TicketsTable, type TicketRow } from "./TicketsTable";
+
+vi.mock("axios");
+const mockedAxios = vi.mocked(axios, true);
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+const orderTicket: TicketRow = {
+  id: "1",
+  subject: "Where is my order?",
+  fromEmail: "jane@example.com",
+  fromName: "Jane Customer",
+  status: "open",
+  category: TicketCategory.refund_request,
+  createdAt: "2026-02-20T00:00:00.000Z",
+};
+
+const anonymousTicket: TicketRow = {
+  id: "2",
+  subject: "General enquiry",
+  fromEmail: "john@example.com",
+  fromName: null,
+  status: "resolved",
+  category: null,
+  createdAt: "2026-01-15T00:00:00.000Z",
+};
+
+describe("TicketsTable", () => {
+  it("shows skeleton rows while the tickets query is pending", () => {
+    mockedAxios.get.mockReturnValue(new Promise(() => {}));
+
+    renderWithQuery(<TicketsTable />);
+
+    const rows = screen.getAllByRole("row");
+    expect(rows).toHaveLength(1 + 5);
+    document.querySelectorAll('[data-slot="skeleton"]').forEach((el) => {
+      expect(el).toBeInTheDocument();
+    });
+  });
+
+  it("renders a row per ticket with subject, sender, status, and category", async () => {
+    mockedAxios.get.mockResolvedValue({ data: { tickets: [orderTicket] } });
+
+    renderWithQuery(<TicketsTable />);
+
+    expect(await screen.findByText("Where is my order?")).toBeInTheDocument();
+
+    const row = screen.getByText("Where is my order?").closest("tr")!;
+    expect(within(row).getByText("Jane Customer")).toBeInTheDocument();
+    expect(within(row).getByText("jane@example.com")).toBeInTheDocument();
+    expect(within(row).getByText("open")).toBeInTheDocument();
+    expect(within(row).getByText("Refund Request")).toBeInTheDocument();
+    expect(
+      within(row).getByText(new Date(orderTicket.createdAt).toLocaleDateString()),
+    ).toBeInTheDocument();
+
+    expect(mockedAxios.get).toHaveBeenCalledWith("/api/tickets");
+  });
+
+  it('shows "—" for a null sender name and a null category', async () => {
+    mockedAxios.get.mockResolvedValue({ data: { tickets: [anonymousTicket] } });
+
+    renderWithQuery(<TicketsTable />);
+
+    const row = (await screen.findByText("General enquiry")).closest("tr")!;
+    expect(within(row).getAllByText("—")).toHaveLength(2);
+    expect(within(row).getByText("resolved")).toBeInTheDocument();
+  });
+
+  it("renders tickets in the order returned by the API", async () => {
+    mockedAxios.get.mockResolvedValue({ data: { tickets: [orderTicket, anonymousTicket] } });
+
+    renderWithQuery(<TicketsTable />);
+    await screen.findByText(orderTicket.subject);
+
+    const rows = screen.getAllByRole("row").slice(1);
+    expect(within(rows[0]).getByText(orderTicket.subject)).toBeInTheDocument();
+    expect(within(rows[1]).getByText(anonymousTicket.subject)).toBeInTheDocument();
+  });
+
+  it("shows an empty state when there are no tickets", async () => {
+    mockedAxios.get.mockResolvedValue({ data: { tickets: [] } });
+
+    renderWithQuery(<TicketsTable />);
+
+    expect(await screen.findByText("No tickets found.")).toBeInTheDocument();
+  });
+
+  it("shows an error alert and hides the table when the query fails", async () => {
+    mockedAxios.get.mockRejectedValue(new Error("Network error"));
+
+    renderWithQuery(<TicketsTable />);
+
+    expect(await screen.findByText("Could not load tickets.")).toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+});

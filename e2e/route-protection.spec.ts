@@ -12,6 +12,11 @@ test.describe("Route protection and roles", () => {
     await expect(page).toHaveURL("/login");
   });
 
+  test("unauthenticated user visiting /tickets is redirected to /login", async ({ page }) => {
+    await page.goto("/tickets");
+    await expect(page).toHaveURL("/login");
+  });
+
   test("admin can access /user directly", async ({ page }) => {
     await loginAsAdmin(page);
 
@@ -27,6 +32,24 @@ test.describe("Route protection and roles", () => {
     await expect(page).toHaveURL("/");
   });
 
+  test("admin can access /tickets directly", async ({ page }) => {
+    await loginAsAdmin(page);
+
+    await page.goto("/tickets");
+    await expect(page).toHaveURL("/tickets");
+    await expect(page.getByRole("heading", { name: "Tickets" })).toBeVisible();
+  });
+
+  test("agent (non-admin) can access /tickets directly, unlike the admin-only /user page", async ({
+    page,
+  }) => {
+    await loginAsAgent(page);
+
+    await page.goto("/tickets");
+    await expect(page).toHaveURL("/tickets");
+    await expect(page.getByRole("heading", { name: "Tickets" })).toBeVisible();
+  });
+
   test("agent NavBar does not show the Users link", async ({ page }) => {
     await loginAsAgent(page);
 
@@ -38,6 +61,18 @@ test.describe("Route protection and roles", () => {
     await loginAsAdmin(page);
 
     await expect(page.getByRole("link", { name: "Users" })).toBeVisible();
+  });
+
+  test("agent NavBar shows the Tickets link", async ({ page }) => {
+    await loginAsAgent(page);
+
+    await expect(page.getByRole("link", { name: "Tickets" })).toBeVisible();
+  });
+
+  test("admin NavBar shows the Tickets link", async ({ page }) => {
+    await loginAsAdmin(page);
+
+    await expect(page.getByRole("link", { name: "Tickets" })).toBeVisible();
   });
 
   test("session persists across a page reload", async ({ page }) => {

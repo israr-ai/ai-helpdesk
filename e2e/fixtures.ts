@@ -54,6 +54,16 @@ export const AGENT_CREDENTIALS = {
   password: required("E2E_AGENT_PASSWORD"),
 };
 
+// Shared secret required by POST /api/webhooks/email (x-webhook-secret
+// header). Read from server/.env.test rather than hardcoded so specs stay in
+// sync with whatever the server process actually has configured.
+export const EMAIL_WEBHOOK_SECRET = required("EMAIL_WEBHOOK_SECRET");
+
+// Server's own base URL. Sourced from BETTER_AUTH_URL because that's the
+// actual server base URL variable in server/.env.test, rather than
+// hardcoding it separately in specs that need to hit the server directly.
+export const API_BASE_URL = required("BETTER_AUTH_URL");
+
 export async function fillLoginForm(
   page: Page,
   credentials: { email: string; password: string },

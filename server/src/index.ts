@@ -3,6 +3,7 @@ import { toNodeHandler } from "better-auth/node";
 import { auth } from "./auth";
 import { prisma } from "./db";
 import { errorHandler } from "./middleware/errorHandler";
+import { ticketsRouter } from "./routes/tickets";
 import { usersRouter } from "./routes/users";
 import { webhooksRouter } from "./routes/webhooks";
 
@@ -15,6 +16,7 @@ app.use(express.json());
 
 app.use("/api/users", usersRouter);
 app.use("/api/webhooks", webhooksRouter);
+app.use("/api/tickets", ticketsRouter);
 
 app.get("/api/health", (_req, res) => {
   res.json({ status: "ok" });

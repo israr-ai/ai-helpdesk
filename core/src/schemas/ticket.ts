@@ -1,10 +1,6 @@
 import { z } from "zod";
 
-export enum TicketStatus {
-  open = "open",
-  resolved = "resolved",
-  closed = "closed",
-}
+export type TicketStatus = "open" | "resolved" | "closed";
 
 export enum TicketCategory {
   general_question = "general_question",

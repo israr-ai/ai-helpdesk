@@ -1,5 +1,5 @@
 import { Role } from "core";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import { signOut, useSession } from "../lib/auth-client";
 
 export function NavBar() {
@@ -25,6 +25,19 @@ export function NavBar() {
           >
             Helpdesk
           </Link>
+
+          <NavLink
+            to="/tickets"
+            className={({ isActive }) =>
+              `text-sm font-medium ${
+                isActive
+                  ? "text-gray-900 dark:text-gray-100"
+                  : "text-gray-700 hover:text-gray-900 dark:text-gray-300 dark:hover:text-gray-100"
+              }`
+            }
+          >
+            Tickets
+          </NavLink>
 
           {session.user.role === Role.admin && (
             <Link

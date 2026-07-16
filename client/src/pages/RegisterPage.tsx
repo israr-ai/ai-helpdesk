@@ -74,13 +74,13 @@ export function RegisterPage() {
         </CardHeader>
 
         <CardContent>
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" autoComplete="off" noValidate>
             <div className="space-y-1.5">
               <Label htmlFor="name">Name</Label>
               <Input
                 id="name"
                 type="text"
-                autoComplete="name"
+                autoComplete="off"
                 aria-invalid={errors.name ? "true" : "false"}
                 {...register("name")}
               />
@@ -94,7 +94,7 @@ export function RegisterPage() {
               <Input
                 id="email"
                 type="email"
-                autoComplete="email"
+                autoComplete="off"
                 aria-invalid={errors.email ? "true" : "false"}
                 {...register("email")}
               />

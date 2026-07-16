@@ -1,9 +1,11 @@
 import axios from "axios";
 import { useQuery } from "@tanstack/react-query";
+import { PencilIcon } from "lucide-react";
 import { RoleBadge } from "@/components/RoleBadge";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
-interface UserRow {
+export interface UserRow {
   id: string;
   name: string;
   email: string;
@@ -11,7 +13,11 @@ interface UserRow {
   createdAt: string;
 }
 
-export function UsersTable() {
+interface UsersTableProps {
+  onEditUser: (user: UserRow) => void;
+}
+
+export function UsersTable({ onEditUser }: UsersTableProps) {
   const {
     data: users,
     isPending,
@@ -45,6 +51,9 @@ export function UsersTable() {
             <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
               Joined
             </th>
+            <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+              Actions
+            </th>
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-200 bg-white dark:divide-gray-800 dark:bg-gray-900">
@@ -63,6 +72,9 @@ export function UsersTable() {
                 <td className="px-4 py-3">
                   <Skeleton className="h-4 w-24" />
                 </td>
+                <td className="px-4 py-3 text-right">
+                  <Skeleton className="ml-auto h-4 w-8" />
+                </td>
               </tr>
             ))}
 
@@ -76,13 +88,23 @@ export function UsersTable() {
               <td className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400">
                 {new Date(user.createdAt).toLocaleDateString()}
               </td>
+              <td className="px-4 py-3 text-right">
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`Edit ${user.name}`}
+                  onClick={() => onEditUser(user)}
+                >
+                  <PencilIcon />
+                </Button>
+              </td>
             </tr>
           ))}
 
           {users?.length === 0 && (
             <tr>
               <td
-                colSpan={4}
+                colSpan={5}
                 className="px-4 py-6 text-center text-sm text-gray-500 dark:text-gray-400"
               >
                 No users found.

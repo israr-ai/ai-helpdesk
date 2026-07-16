@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, screen, within } from "@testing-library/react";
+
+import userEvent from "@testing-library/user-event";
 import axios from "axios";
 import { renderWithQuery } from "@/test/renderWithQuery";
 import { UserPage } from "./UserPage";
@@ -86,5 +88,81 @@ describe("UserPage", () => {
 
     expect(await screen.findByText("Could not load users.")).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
+  describe("Create user dialog", () => {
+    it("shows the dialog when the Create user button is clicked", async () => {
+      mockedAxios.get.mockResolvedValue({ data: { users: [] } });
+      const user = userEvent.setup();
+      renderUserPage();
+
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "Create user" }));
+
+      expect(await screen.findByRole("dialog")).toBeInTheDocument();
+      expect(screen.getByText("Add a new agent account.")).toBeInTheDocument();
+    });
+
+    it("hides the dialog when clicking outside", async () => {
+      mockedAxios.get.mockResolvedValue({ data: { users: [] } });
+      const user = userEvent.setup();
+      renderUserPage();
+
+      await user.click(screen.getByRole("button", { name: "Create user" }));
+      expect(await screen.findByRole("dialog")).toBeInTheDocument();
+
+      const overlay = document.querySelector('[data-slot="dialog-overlay"]');
+      expect(overlay).not.toBeNull();
+      await user.click(overlay as Element);
+
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("hides the dialog when pressing Escape", async () => {
+      mockedAxios.get.mockResolvedValue({ data: { users: [] } });
+      const user = userEvent.setup();
+      renderUserPage();
+
+      await user.click(screen.getByRole("button", { name: "Create user" }));
+      expect(await screen.findByRole("dialog")).toBeInTheDocument();
+
+      await user.keyboard("{Escape}");
+
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("Edit user dialog", () => {
+    it("shows the dialog pre-filled with the row's user when the edit button is clicked", async () => {
+      mockedAxios.get.mockResolvedValue({ data: { users } });
+      const user = userEvent.setup();
+      renderUserPage();
+
+      await screen.findByText("Ada Lovelace");
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "Edit Ada Lovelace" }));
+
+      expect(await screen.findByRole("dialog")).toBeInTheDocument();
+      expect(screen.getByLabelText("Name")).toHaveValue("Ada Lovelace");
+      expect(screen.getByLabelText("Email")).toHaveValue("ada@example.com");
+    });
+
+    it("hides the dialog when clicking outside", async () => {
+      mockedAxios.get.mockResolvedValue({ data: { users } });
+      const user = userEvent.setup();
+      renderUserPage();
+
+      await screen.findByText("Ada Lovelace");
+      await user.click(screen.getByRole("button", { name: "Edit Ada Lovelace" }));
+      expect(await screen.findByRole("dialog")).toBeInTheDocument();
+
+      const overlay = document.querySelector('[data-slot="dialog-overlay"]');
+      expect(overlay).not.toBeNull();
+      await user.click(overlay as Element);
+
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
   });
 });

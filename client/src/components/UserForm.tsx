@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { createUserSchema, type CreateUserInput } from "core";
+import { createUserSchema, updateUserSchema, type CreateUserInput, type UpdateUserInput } from "core";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import axios from "axios";
@@ -10,11 +10,19 @@ import { DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-interface CreateUserFormProps {
+interface UserFormUser {
+  id: string;
+  name: string;
+  email: string;
+}
+
+interface UserFormProps {
+  user?: UserFormUser;
   onSuccess: () => void;
 }
 
-export function CreateUserForm({ onSuccess }: CreateUserFormProps) {
+export function UserForm({ user, onSuccess }: UserFormProps) {
+  const isEditing = Boolean(user);
   const [error, setError] = useState<string | null>(null);
   const queryClient = useQueryClient();
 
@@ -23,12 +31,14 @@ export function CreateUserForm({ onSuccess }: CreateUserFormProps) {
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
-  } = useForm<CreateUserInput>({
-    resolver: zodResolver(createUserSchema),
+  } = useForm<CreateUserInput | UpdateUserInput>({
+    resolver: zodResolver(isEditing ? updateUserSchema : createUserSchema),
+    defaultValues: { name: user?.name ?? "", email: user?.email ?? "", password: "" },
   });
 
-  const createUser = useMutation({
-    mutationFn: (values: CreateUserInput) => axios.post("/api/users", values),
+  const saveUser = useMutation({
+    mutationFn: (values: CreateUserInput | UpdateUserInput) =>
+      isEditing ? axios.put(`/api/users/${user!.id}`, values) : axios.post("/api/users", values),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["users"] });
       reset();
@@ -36,50 +46,42 @@ export function CreateUserForm({ onSuccess }: CreateUserFormProps) {
     },
     onError: (err) => {
       const message = axios.isAxiosError(err) ? err.response?.data?.error : undefined;
-      setError(message ?? "Could not create user");
+      setError(message ?? (isEditing ? "Could not update user" : "Could not create user"));
     },
   });
 
-  function onSubmit(values: CreateUserInput) {
+  function onSubmit(values: CreateUserInput | UpdateUserInput) {
     setError(null);
-    createUser.mutate(values);
+    saveUser.mutate(values);
   }
+
+  const pending = isSubmitting || saveUser.isPending;
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
       <div className="space-y-1.5">
-        <Label htmlFor="create-user-name">Name</Label>
-        <Input
-          id="create-user-name"
-          type="text"
-          autoComplete="off"
-          aria-invalid={errors.name ? "true" : "false"}
-          {...register("name")}
-        />
+        <Label htmlFor="user-name">Name</Label>
+        <Input id="user-name" type="text" autoComplete="off" {...register("name")} />
         {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="create-user-email">Email</Label>
-        <Input
-          id="create-user-email"
-          type="email"
-          autoComplete="off"
-          aria-invalid={errors.email ? "true" : "false"}
-          {...register("email")}
-        />
+        <Label htmlFor="user-email">Email</Label>
+        <Input id="user-email" type="email" autoComplete="off" {...register("email")} />
         {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="create-user-password">Password</Label>
+        <Label htmlFor="user-password">Password</Label>
         <Input
-          id="create-user-password"
+          id="user-password"
           type="password"
-          autoComplete="off"
-          aria-invalid={errors.password ? "true" : "false"}
+          autoComplete="new-password"
           {...register("password")}
         />
+        {isEditing && (
+          <p className="text-sm text-muted-foreground">Leave blank to keep the current password.</p>
+        )}
         {errors.password && (
           <p className="text-sm text-destructive">{errors.password.message}</p>
         )}
@@ -92,8 +94,14 @@ export function CreateUserForm({ onSuccess }: CreateUserFormProps) {
       )}
 
       <DialogFooter>
-        <Button type="submit" disabled={isSubmitting || createUser.isPending}>
-          {isSubmitting || createUser.isPending ? "Creating..." : "Create user"}
+        <Button type="submit" disabled={pending}>
+          {isEditing
+            ? pending
+              ? "Saving..."
+              : "Save changes"
+            : pending
+              ? "Creating..."
+              : "Create user"}
         </Button>
       </DialogFooter>
     </form>

@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { createUserSchema } from "core";
+import { createUserSchema, updateUserSchema } from "core";
 import { z } from "zod";
 import { auth } from "../auth";
 import { prisma } from "../db";
@@ -38,4 +38,43 @@ usersRouter.post("/", requireRole(["admin"]), async (req, res) => {
   });
 
   res.status(201).json({ user });
+});
+
+usersRouter.put<{ id: string }>("/:id", requireRole(["admin"]), async (req, res) => {
+  const parsed = updateUserSchema.safeParse(req.body);
+
+  if (!parsed.success) {
+    res.status(400).json({ error: z.prettifyError(parsed.error) });
+    return;
+  }
+
+  const { id } = req.params;
+  const { name, email, password } = parsed.data;
+
+  if (password) {
+    const ctx = await auth.$context;
+    const hashedPassword = await ctx.password.hash(password);
+    const accounts = await ctx.internalAdapter.findAccounts(id);
+    const credentialAccount = accounts.find((account) => account.providerId === "credential");
+
+    
+    if (credentialAccount) {
+      await ctx.internalAdapter.updatePassword(id, hashedPassword);
+    } else {
+      await ctx.internalAdapter.createAccount({
+        userId: id,
+        providerId: "credential",
+        password: hashedPassword,
+        accountId: id,
+      });
+    }
+  }
+
+  const user = await prisma.user.update({
+    where: { id },
+    data: { name, email },
+    select: { id: true, name: true, email: true, role: true, createdAt: true },
+  });
+
+  res.json({ user });
 });

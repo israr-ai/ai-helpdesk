@@ -45,11 +45,14 @@ export const STATUS_VARIANTS: Record<TicketStatus, "default" | "secondary" | "ou
   closed: "outline",
 };
 
+const CATEGORY_LABELS: Record<TicketCategory, string> = {
+  [TicketCategory.general_question]: "General Question",
+  [TicketCategory.technical_question]: "Technical Question",
+  [TicketCategory.refund_request]: "Refund Request",
+};
+
 export function formatCategory(category: TicketCategory) {
-  return category
-    .split("_")
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(" ");
+  return CATEGORY_LABELS[category];
 }
 
 const columnHelper = createColumnHelper<TicketRow>();

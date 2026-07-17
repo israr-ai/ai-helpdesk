@@ -73,7 +73,7 @@ describe("TicketDetailPage", () => {
     renderTicketDetailPage();
 
     expect(await screen.findByText("Where is my order?")).toBeInTheDocument();
-    expect(screen.getByText("open")).toBeInTheDocument();
+    expect(screen.getByText("Open")).toBeInTheDocument();
     expect(screen.getByText("Refund Request")).toBeInTheDocument();
     expect(screen.getByText("jane@example.com")).toBeInTheDocument();
     expect(screen.getByText(ticket.body)).toBeInTheDocument();
@@ -156,8 +156,79 @@ describe("TicketDetailPage", () => {
     renderTicketDetailPage();
     await screen.findByDisplayValue("Unassigned");
 
-    await user.selectOptions(screen.getByDisplayValue("Unassigned"), "u1");
+    const assigneeSelect = screen.getByDisplayValue("Unassigned");
+    await user.selectOptions(assigneeSelect, "u1");
 
-    expect(screen.getByRole("combobox")).toBeDisabled();
+    expect(assigneeSelect).toBeDisabled();
+  });
+
+  it("PATCHes the new status when changed, and reflects the response", async () => {
+    mockGet();
+    mockedAxios.patch.mockResolvedValue({
+      data: { ticket: { ...ticket, status: "resolved" as const } },
+    });
+    const user = userEvent.setup();
+
+    renderTicketDetailPage();
+    await screen.findByDisplayValue("Open");
+
+    await user.selectOptions(screen.getByDisplayValue("Open"), "resolved");
+
+    expect(mockedAxios.patch).toHaveBeenCalledWith("/api/tickets/1/status", {
+      status: "resolved",
+    });
+    await waitFor(() => expect(screen.getByDisplayValue("Resolved")).toBeInTheDocument());
+  });
+
+  it("disables the status select while the update is in flight", async () => {
+    mockGet();
+    mockedAxios.patch.mockReturnValue(new Promise(() => {}));
+    const user = userEvent.setup();
+
+    renderTicketDetailPage();
+    const statusSelect = await screen.findByDisplayValue("Open");
+
+    await user.selectOptions(statusSelect, "resolved");
+
+    expect(statusSelect).toBeDisabled();
+  });
+
+  it("PATCHes the new category when changed, and reflects the response", async () => {
+    mockGet();
+    mockedAxios.patch.mockResolvedValue({
+      data: { ticket: { ...ticket, category: TicketCategory.technical_question } },
+    });
+    const user = userEvent.setup();
+
+    renderTicketDetailPage();
+    await screen.findByDisplayValue("Refund Request");
+
+    await user.selectOptions(
+      screen.getByDisplayValue("Refund Request"),
+      TicketCategory.technical_question,
+    );
+
+    expect(mockedAxios.patch).toHaveBeenCalledWith("/api/tickets/1/category", {
+      category: TicketCategory.technical_question,
+    });
+    await waitFor(() =>
+      expect(screen.getByDisplayValue("Technical Question")).toBeInTheDocument(),
+    );
+  });
+
+  it("PATCHes a null category when set back to Uncategorized", async () => {
+    mockGet();
+    mockedAxios.patch.mockResolvedValue({ data: { ticket: { ...ticket, category: null } } });
+    const user = userEvent.setup();
+
+    renderTicketDetailPage();
+    await screen.findByDisplayValue("Refund Request");
+
+    await user.selectOptions(screen.getByDisplayValue("Refund Request"), "");
+
+    expect(mockedAxios.patch).toHaveBeenCalledWith("/api/tickets/1/category", {
+      category: null,
+    });
+    await waitFor(() => expect(screen.getByDisplayValue("Uncategorized")).toBeInTheDocument());
   });
 });

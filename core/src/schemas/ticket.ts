@@ -42,3 +42,15 @@ export const updateTicketAssigneeSchema = z.object({
 });
 
 export type UpdateTicketAssigneeInput = z.infer<typeof updateTicketAssigneeSchema>;
+
+export const updateTicketStatusSchema = z.object({
+  status: z.enum(TICKET_STATUSES),
+});
+
+export type UpdateTicketStatusInput = z.infer<typeof updateTicketStatusSchema>;
+
+export const updateTicketCategorySchema = z.object({
+  category: z.enum(TicketCategory).nullable(),
+});
+
+export type UpdateTicketCategoryInput = z.infer<typeof updateTicketCategorySchema>;

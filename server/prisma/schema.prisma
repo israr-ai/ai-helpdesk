@@ -18,17 +18,18 @@ enum Role {
 }
 
 model User {
-  id            String    @id
-  name          String
-  email         String
-  emailVerified Boolean   @default(false)
-  image         String?
-  role          Role      @default(agent)
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  deletedAt     DateTime?
-  sessions      Session[]
-  accounts      Account[]
+  id              String    @id
+  name            String
+  email           String
+  emailVerified   Boolean   @default(false)
+  image           String?
+  role            Role      @default(agent)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
+  sessions        Session[]
+  accounts        Account[]
+  assignedTickets Ticket[]
 
   @@unique([email])
   @@map("user")
@@ -95,15 +96,18 @@ enum TicketCategory {
 }
 
 model Ticket {
-  id        String          @id @default(cuid())
-  subject   String
-  body      String
-  fromEmail String
-  fromName  String?
-  status    TicketStatus    @default(open)
-  category  TicketCategory?
-  createdAt DateTime        @default(now())
-  updatedAt DateTime        @updatedAt
+  id           String          @id @default(cuid())
+  subject      String
+  body         String
+  fromEmail    String
+  fromName     String?
+  status       TicketStatus    @default(open)
+  category     TicketCategory?
+  assignedToId String?
+  assignedTo   User?           @relation(fields: [assignedToId], references: [id])
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
 
+  @@index([assignedToId])
   @@map("ticket")
 }

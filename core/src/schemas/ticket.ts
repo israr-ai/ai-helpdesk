@@ -36,3 +36,9 @@ export const receiveEmailSchema = z.object({
 });
 
 export type ReceiveEmailInput = z.infer<typeof receiveEmailSchema>;
+
+export const updateTicketAssigneeSchema = z.object({
+  assignedToId: z.string().nullable(),
+});
+
+export type UpdateTicketAssigneeInput = z.infer<typeof updateTicketAssigneeSchema>;

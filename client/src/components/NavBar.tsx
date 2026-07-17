@@ -1,6 +1,7 @@
 import { Role } from "core";
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { NavLink, Link as RouterLink, useNavigate } from "react-router-dom";
 import { signOut, useSession } from "../lib/auth-client";
+import { Link, linkVariants } from "./ui/link";
 
 export function NavBar() {
   const navigate = useNavigate();
@@ -19,31 +20,22 @@ export function NavBar() {
     <header className="sticky top-0 z-10 border-b border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
         <div className="flex items-center gap-6">
-          <Link
+          <RouterLink
             to="/"
             className="text-lg font-semibold text-gray-900 dark:text-gray-100"
           >
             Helpdesk
-          </Link>
+          </RouterLink>
 
           <NavLink
             to="/tickets"
-            className={({ isActive }) =>
-              `text-sm font-medium ${
-                isActive
-                  ? "text-gray-900 dark:text-gray-100"
-                  : "text-gray-700 hover:text-gray-900 dark:text-gray-300 dark:hover:text-gray-100"
-              }`
-            }
+            className={({ isActive }) => linkVariants({ variant: isActive ? "navActive" : "nav" })}
           >
             Tickets
           </NavLink>
 
           {session.user.role === Role.admin && (
-            <Link
-              to="/user"
-              className="text-sm font-medium text-gray-700 hover:text-gray-900 dark:text-gray-300 dark:hover:text-gray-100"
-            >
+            <Link to="/user" variant="nav">
               Users
             </Link>
           )}

@@ -1,11 +1,21 @@
 import { Router } from "express";
-import { ticketsQuerySchema, UNCATEGORIZED } from "core";
+import { ticketsQuerySchema, updateTicketAssigneeSchema, UNCATEGORIZED } from "core";
 import { prisma } from "../db";
 import { Prisma } from "../generated/prisma/client";
 import { validateBody } from "../lib/validateBody";
 import { requireAuth } from "../middleware/requireAuth";
 
 export const ticketsRouter = Router();
+
+ticketsRouter.get("/assignees", requireAuth, async (_req, res) => {
+  const assignees = await prisma.user.findMany({
+    where: { deletedAt: null },
+    select: { id: true, name: true },
+    orderBy: { name: "asc" },
+  });
+
+  res.json({ assignees });
+});
 
 ticketsRouter.get("/", requireAuth, async (req, res) => {
   const query = validateBody(ticketsQuerySchema, req.query, res);
@@ -42,4 +52,74 @@ ticketsRouter.get("/", requireAuth, async (req, res) => {
   ]);
 
   res.json({ tickets, total });
+});
+
+ticketsRouter.get<{ id: string }>("/:id", requireAuth, async (req, res) => {
+  const { id } = req.params;
+
+  const ticket = await prisma.ticket.findUnique({
+    select: {
+      id: true,
+      subject: true,
+      body: true,
+      fromEmail: true,
+      fromName: true,
+      status: true,
+      category: true,
+      createdAt: true,
+      updatedAt: true,
+      assignedTo: { select: { id: true, name: true } },
+    },
+    where: { id },
+  });
+
+  if (!ticket) {
+    res.status(404).json({ error: "Ticket not found" });
+    return;
+  }
+
+  res.json({ ticket });
+});
+
+ticketsRouter.patch<{ id: string }>("/:id/assignee", requireAuth, async (req, res) => {
+  const data = validateBody(updateTicketAssigneeSchema, req.body, res);
+  if (!data) return;
+
+  const { id } = req.params;
+
+  const existing = await prisma.ticket.findUnique({ where: { id }, select: { id: true } });
+  if (!existing) {
+    res.status(404).json({ error: "Ticket not found" });
+    return;
+  }
+
+  if (data.assignedToId) {
+    const assignee = await prisma.user.findUnique({
+      where: { id: data.assignedToId },
+      select: { deletedAt: true },
+    });
+    if (!assignee || assignee.deletedAt) {
+      res.status(400).json({ error: "Assignee not found" });
+      return;
+    }
+  }
+
+  const ticket = await prisma.ticket.update({
+    where: { id },
+    data: { assignedToId: data.assignedToId },
+    select: {
+      id: true,
+      subject: true,
+      body: true,
+      fromEmail: true,
+      fromName: true,
+      status: true,
+      category: true,
+      createdAt: true,
+      updatedAt: true,
+      assignedTo: { select: { id: true, name: true } },
+    },
+  });
+
+  res.json({ ticket });
 });

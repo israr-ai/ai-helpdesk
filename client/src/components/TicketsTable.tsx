@@ -20,6 +20,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Link } from "@/components/ui/link";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
@@ -38,13 +39,13 @@ export interface TicketRow {
   createdAt: string;
 }
 
-const STATUS_VARIANTS: Record<TicketStatus, "default" | "secondary" | "outline"> = {
+export const STATUS_VARIANTS: Record<TicketStatus, "default" | "secondary" | "outline"> = {
   open: "default",
   resolved: "secondary",
   closed: "outline",
 };
 
-function formatCategory(category: TicketCategory) {
+export function formatCategory(category: TicketCategory) {
   return category
     .split("_")
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
@@ -57,7 +58,7 @@ const columns = [
   columnHelper.accessor("subject", {
     header: "Subject",
     cell: (info) => (
-      <span className="text-sm text-gray-900 dark:text-gray-100">{info.getValue()}</span>
+      <Link to={`/tickets/${info.row.original.id}`}>{info.getValue()}</Link>
     ),
   }),
   columnHelper.accessor("fromName", {

@@ -5,6 +5,7 @@ import { RequireAuth } from "./components/RequireAuth";
 import { HomePage } from "./pages/HomePage";
 import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
+import { TicketDetailPage } from "./pages/TicketDetailPage";
 import { TicketsPage } from "./pages/TicketsPage";
 import { UserPage } from "./pages/UserPage";
 
@@ -36,6 +37,14 @@ function App() {
           element={
             <RequireAuth>
               <TicketsPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/tickets/:id"
+          element={
+            <RequireAuth>
+              <TicketDetailPage />
             </RequireAuth>
           }
         />

@@ -18,9 +18,12 @@ import {
 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+
+const PAGE_SIZE = 10;
 
 const SELECT_CLASSNAME =
   "h-10 w-full min-w-0 rounded-lg border border-input bg-white px-3 text-sm text-gray-700 transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 sm:w-48 dark:bg-gray-900 dark:text-gray-200";
@@ -111,6 +114,7 @@ export function TicketsTable() {
   );
   const [senderInput, setSenderInput] = useState("");
   const [senderFilter, setSenderFilter] = useState("");
+  const [page, setPage] = useState(1);
 
   // Debounce the free-text sender search so it doesn't fire a request per keystroke.
   useEffect(() => {
@@ -118,30 +122,43 @@ export function TicketsTable() {
     return () => clearTimeout(timeout);
   }, [senderInput]);
 
+  // Any change to filters (sorting handled separately below) invalidates the current page.
+  useEffect(() => {
+    setPage(1);
+  }, [statusFilter, categoryFilter, senderFilter]);
+
   const {
-    data: tickets,
+    data,
     isPending,
     isError,
   } = useQuery({
-    queryKey: ["tickets", sort, statusFilter, categoryFilter, senderFilter],
+    queryKey: ["tickets", sort, statusFilter, categoryFilter, senderFilter, page],
     queryFn: async () => {
-      const res = await axios.get<{ tickets: TicketRow[] }>("/api/tickets", {
+      const res = await axios.get<{ tickets: TicketRow[]; total: number }>("/api/tickets", {
         params: {
+          page,
+          pageSize: PAGE_SIZE,
           ...(sort && { sortBy: sort.id, sortOrder: sort.desc ? "desc" : "asc" }),
           ...(statusFilter && { status: statusFilter }),
           ...(categoryFilter && { category: categoryFilter }),
           ...(senderFilter && { sender: senderFilter }),
         },
       });
-      return res.data.tickets;
+      return res.data;
     },
   });
 
+  const tickets = data?.tickets ?? EMPTY_TICKETS;
+  const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / PAGE_SIZE));
+
   const table = useReactTable({
-    data: tickets ?? EMPTY_TICKETS,
+    data: tickets,
     columns,
     state: { sorting },
-    onSortingChange: setSorting,
+    onSortingChange: (updater) => {
+      setSorting(updater);
+      setPage(1);
+    },
     manualSorting: true,
     enableMultiSort: false,
     getRowId: (row) => row.id,
@@ -264,7 +281,7 @@ export function TicketsTable() {
               </tr>
             ))}
 
-            {tickets?.length === 0 && (
+            {!isPending && tickets.length === 0 && (
               <tr>
                 <td
                   colSpan={columns.length}
@@ -276,6 +293,32 @@ export function TicketsTable() {
             )}
           </tbody>
         </table>
+      </div>
+
+      <div className="mt-4 flex items-center justify-between">
+        <span className="text-sm text-gray-500 dark:text-gray-400">
+          Page {page} of {totalPages}
+        </span>
+        <div className="flex gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={page <= 1}
+            onClick={() => setPage((p) => p - 1)}
+          >
+            Previous
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={page >= totalPages}
+            onClick={() => setPage((p) => p + 1)}
+          >
+            Next
+          </Button>
+        </div>
       </div>
     </div>
   );

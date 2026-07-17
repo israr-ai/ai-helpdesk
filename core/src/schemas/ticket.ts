@@ -22,6 +22,8 @@ export const ticketsQuerySchema = z.object({
   status: z.enum(TICKET_STATUSES).optional(),
   category: z.enum([...Object.values(TicketCategory), UNCATEGORIZED]).optional(),
   sender: z.string().trim().min(1).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(10),
 });
 
 export type TicketsQuery = z.infer<typeof ticketsQuerySchema>;

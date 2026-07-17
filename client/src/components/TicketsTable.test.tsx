@@ -48,7 +48,7 @@ describe("TicketsTable", () => {
   });
 
   it("renders a row per ticket with subject, sender, status, and category", async () => {
-    mockedAxios.get.mockResolvedValue({ data: { tickets: [orderTicket] } });
+    mockedAxios.get.mockResolvedValue({ data: { tickets: [orderTicket], total: 1 } });
 
     renderWithQuery(<TicketsTable />);
 
@@ -64,12 +64,12 @@ describe("TicketsTable", () => {
     ).toBeInTheDocument();
 
     expect(mockedAxios.get).toHaveBeenCalledWith("/api/tickets", {
-      params: { sortBy: "createdAt", sortOrder: "desc" },
+      params: { page: 1, pageSize: 10, sortBy: "createdAt", sortOrder: "desc" },
     });
   });
 
   it('shows "—" for a null sender name and a null category', async () => {
-    mockedAxios.get.mockResolvedValue({ data: { tickets: [anonymousTicket] } });
+    mockedAxios.get.mockResolvedValue({ data: { tickets: [anonymousTicket], total: 1 } });
 
     renderWithQuery(<TicketsTable />);
 
@@ -79,7 +79,9 @@ describe("TicketsTable", () => {
   });
 
   it("renders tickets in the order returned by the API", async () => {
-    mockedAxios.get.mockResolvedValue({ data: { tickets: [orderTicket, anonymousTicket] } });
+    mockedAxios.get.mockResolvedValue({
+      data: { tickets: [orderTicket, anonymousTicket], total: 2 },
+    });
 
     renderWithQuery(<TicketsTable />);
     await screen.findByText(orderTicket.subject);
@@ -90,7 +92,7 @@ describe("TicketsTable", () => {
   });
 
   it("shows an empty state when there are no tickets", async () => {
-    mockedAxios.get.mockResolvedValue({ data: { tickets: [] } });
+    mockedAxios.get.mockResolvedValue({ data: { tickets: [], total: 0 } });
 
     renderWithQuery(<TicketsTable />);
 
@@ -107,7 +109,7 @@ describe("TicketsTable", () => {
   });
 
   it("requests server-side sorting when a sortable header is clicked", async () => {
-    mockedAxios.get.mockResolvedValue({ data: { tickets: [orderTicket] } });
+    mockedAxios.get.mockResolvedValue({ data: { tickets: [orderTicket], total: 1 } });
     const user = userEvent.setup();
 
     renderWithQuery(<TicketsTable />);
@@ -116,18 +118,18 @@ describe("TicketsTable", () => {
     await user.click(screen.getByRole("button", { name: /subject/i }));
 
     expect(mockedAxios.get).toHaveBeenLastCalledWith("/api/tickets", {
-      params: { sortBy: "subject", sortOrder: "asc" },
+      params: { page: 1, pageSize: 10, sortBy: "subject", sortOrder: "asc" },
     });
 
     await user.click(screen.getByRole("button", { name: /subject/i }));
 
     expect(mockedAxios.get).toHaveBeenLastCalledWith("/api/tickets", {
-      params: { sortBy: "subject", sortOrder: "desc" },
+      params: { page: 1, pageSize: 10, sortBy: "subject", sortOrder: "desc" },
     });
   });
 
   it("requests server-side sorting when the Sender header is clicked", async () => {
-    mockedAxios.get.mockResolvedValue({ data: { tickets: [orderTicket] } });
+    mockedAxios.get.mockResolvedValue({ data: { tickets: [orderTicket], total: 1 } });
     const user = userEvent.setup();
 
     renderWithQuery(<TicketsTable />);
@@ -136,12 +138,12 @@ describe("TicketsTable", () => {
     await user.click(screen.getByRole("button", { name: /sender/i }));
 
     expect(mockedAxios.get).toHaveBeenLastCalledWith("/api/tickets", {
-      params: { sortBy: "fromName", sortOrder: "asc" },
+      params: { page: 1, pageSize: 10, sortBy: "fromName", sortOrder: "asc" },
     });
   });
 
   it("requests tickets filtered by status when the status filter changes", async () => {
-    mockedAxios.get.mockResolvedValue({ data: { tickets: [orderTicket] } });
+    mockedAxios.get.mockResolvedValue({ data: { tickets: [orderTicket], total: 1 } });
     const user = userEvent.setup();
 
     renderWithQuery(<TicketsTable />);
@@ -151,13 +153,19 @@ describe("TicketsTable", () => {
 
     await waitFor(() =>
       expect(mockedAxios.get).toHaveBeenLastCalledWith("/api/tickets", {
-        params: { sortBy: "createdAt", sortOrder: "desc", status: "resolved" },
+        params: {
+          page: 1,
+          pageSize: 10,
+          sortBy: "createdAt",
+          sortOrder: "desc",
+          status: "resolved",
+        },
       }),
     );
   });
 
   it('requests uncategorized tickets when the category filter is set to "Uncategorized"', async () => {
-    mockedAxios.get.mockResolvedValue({ data: { tickets: [orderTicket] } });
+    mockedAxios.get.mockResolvedValue({ data: { tickets: [orderTicket], total: 1 } });
     const user = userEvent.setup();
 
     renderWithQuery(<TicketsTable />);
@@ -167,13 +175,19 @@ describe("TicketsTable", () => {
 
     await waitFor(() =>
       expect(mockedAxios.get).toHaveBeenLastCalledWith("/api/tickets", {
-        params: { sortBy: "createdAt", sortOrder: "desc", category: "uncategorized" },
+        params: {
+          page: 1,
+          pageSize: 10,
+          sortBy: "createdAt",
+          sortOrder: "desc",
+          category: "uncategorized",
+        },
       }),
     );
   });
 
   it("debounces the sender search before requesting", async () => {
-    mockedAxios.get.mockResolvedValue({ data: { tickets: [orderTicket] } });
+    mockedAxios.get.mockResolvedValue({ data: { tickets: [orderTicket], total: 1 } });
     const user = userEvent.setup();
 
     renderWithQuery(<TicketsTable />);
@@ -184,9 +198,60 @@ describe("TicketsTable", () => {
     await waitFor(
       () =>
         expect(mockedAxios.get).toHaveBeenLastCalledWith("/api/tickets", {
-          params: { sortBy: "createdAt", sortOrder: "desc", sender: "jane" },
+          params: { page: 1, pageSize: 10, sortBy: "createdAt", sortOrder: "desc", sender: "jane" },
         }),
       { timeout: 1000 },
     );
+  });
+
+  it("shows the current page and disables Previous on the first page", async () => {
+    mockedAxios.get.mockResolvedValue({ data: { tickets: [orderTicket], total: 25 } });
+
+    renderWithQuery(<TicketsTable />);
+    await screen.findByText(orderTicket.subject);
+
+    expect(screen.getByText("Page 1 of 3")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /previous/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /next/i })).toBeEnabled();
+  });
+
+  it("requests the next page when Next is clicked, and resets to page 1 on filter change", async () => {
+    mockedAxios.get.mockResolvedValue({ data: { tickets: [orderTicket], total: 25 } });
+    const user = userEvent.setup();
+
+    renderWithQuery(<TicketsTable />);
+    await screen.findByText(orderTicket.subject);
+
+    await user.click(screen.getByRole("button", { name: /next/i }));
+
+    expect(mockedAxios.get).toHaveBeenLastCalledWith("/api/tickets", {
+      params: { page: 2, pageSize: 10, sortBy: "createdAt", sortOrder: "desc" },
+    });
+    await waitFor(() => expect(screen.getByText("Page 2 of 3")).toBeInTheDocument());
+    expect(screen.getByRole("button", { name: /previous/i })).toBeEnabled();
+
+    await user.selectOptions(screen.getByDisplayValue("All Statuses"), "resolved");
+
+    await waitFor(() =>
+      expect(mockedAxios.get).toHaveBeenLastCalledWith("/api/tickets", {
+        params: {
+          page: 1,
+          pageSize: 10,
+          sortBy: "createdAt",
+          sortOrder: "desc",
+          status: "resolved",
+        },
+      }),
+    );
+  });
+
+  it("disables Next on the last page", async () => {
+    mockedAxios.get.mockResolvedValue({ data: { tickets: [orderTicket], total: 5 } });
+
+    renderWithQuery(<TicketsTable />);
+    await screen.findByText(orderTicket.subject);
+
+    expect(screen.getByText("Page 1 of 1")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /next/i })).toBeDisabled();
   });
 });

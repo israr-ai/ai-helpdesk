@@ -22,20 +22,24 @@ ticketsRouter.get("/", requireAuth, async (req, res) => {
     }),
   };
 
-  const tickets = await prisma.ticket.findMany({
-    select: {
-      id: true,
-      subject: true,
-      fromEmail: true,
-      fromName: true,
-      status: true,
-      category: true,
-      createdAt: true,
-    },
-    where,
+  const [tickets, total] = await Promise.all([
+    prisma.ticket.findMany({
+      select: {
+        id: true,
+        subject: true,
+        fromEmail: true,
+        fromName: true,
+        status: true,
+        category: true,
+        createdAt: true,
+      },
+      where,
+      orderBy: { [query.sortBy]: query.sortOrder } as Prisma.TicketOrderByWithRelationInput,
+      skip: (query.page - 1) * query.pageSize,
+      take: query.pageSize,
+    }),
+    prisma.ticket.count({ where }),
+  ]);
 
-    orderBy: { [query.sortBy]: query.sortOrder } as Prisma.TicketOrderByWithRelationInput,
-  });
-
-  res.json({ tickets });
+  res.json({ tickets, total });
 });

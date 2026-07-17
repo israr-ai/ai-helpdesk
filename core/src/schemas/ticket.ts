@@ -9,7 +9,7 @@ export enum TicketCategory {
   refund_request = "refund_request",
 }
 
-export const TICKET_SORT_FIELDS = ["subject", "status", "category", "createdAt"] as const;
+export const TICKET_SORT_FIELDS = ["subject", "fromName", "status", "category", "createdAt"] as const;
 export type TicketSortField = (typeof TICKET_SORT_FIELDS)[number];
 
 // Sentinel for "category is null" — lets the category filter offer an

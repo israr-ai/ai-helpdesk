@@ -8,15 +8,22 @@ import {
   useReactTable,
   type SortingState,
 } from "@tanstack/react-table";
-import { TicketCategory, UNCATEGORIZED, type TicketStatus } from "core";
-import { AlertCircleIcon, ArrowDownIcon, ArrowUpIcon, ChevronsUpDownIcon } from "lucide-react";
+import { TICKET_STATUSES, TicketCategory, UNCATEGORIZED, type TicketStatus } from "core";
+import {
+  AlertCircleIcon,
+  ArrowDownIcon,
+  ArrowUpIcon,
+  ChevronsUpDownIcon,
+  SearchIcon,
+} from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 const SELECT_CLASSNAME =
-  "h-8 w-44 min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30";
+  "h-10 w-full min-w-0 rounded-lg border border-input bg-white px-3 text-sm text-gray-700 transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 sm:w-48 dark:bg-gray-900 dark:text-gray-200";
 
 export interface TicketRow {
   id: string;
@@ -50,10 +57,9 @@ const columns = [
       <span className="text-sm text-gray-900 dark:text-gray-100">{info.getValue()}</span>
     ),
   }),
-  columnHelper.display({
-    id: "sender",
+  columnHelper.accessor("fromName", {
+    id: "fromName",
     header: "Sender",
-    enableSorting: false,
     cell: (info) => {
       const ticket = info.row.original;
       return (
@@ -153,24 +159,29 @@ export function TicketsTable() {
 
   return (
     <div className="mt-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <Input
-          type="text"
-          placeholder="Search sender name or email…"
-          value={senderInput}
-          onChange={(e) => setSenderInput(e.target.value)}
-          className="h-8 w-64"
-        />
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+        <div className="relative w-full sm:max-w-xs">
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            type="text"
+            placeholder="Search tickets..."
+            value={senderInput}
+            onChange={(e) => setSenderInput(e.target.value)}
+            className="h-10 w-full bg-white pl-9 dark:bg-gray-900"
+          />
+        </div>
 
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as TicketStatus | "")}
           className={SELECT_CLASSNAME}
         >
-          <option value="">All statuses</option>
-          <option value="open">Open</option>
-          <option value="resolved">Resolved</option>
-          <option value="closed">Closed</option>
+          <option value="">All Statuses</option>
+          {TICKET_STATUSES.map((status) => (
+            <option key={status} value={status} className="capitalize">
+              {status.charAt(0).toUpperCase() + status.slice(1)}
+            </option>
+          ))}
         </select>
 
         <select
@@ -180,50 +191,54 @@ export function TicketsTable() {
           }
           className={SELECT_CLASSNAME}
         >
-          <option value="">All categories</option>
-          <option value={TicketCategory.general_question}>
-            {formatCategory(TicketCategory.general_question)}
-          </option>
-          <option value={TicketCategory.technical_question}>
-            {formatCategory(TicketCategory.technical_question)}
-          </option>
-          <option value={TicketCategory.refund_request}>
-            {formatCategory(TicketCategory.refund_request)}
-          </option>
+          <option value="">All Categories</option>
+          {Object.values(TicketCategory).map((category) => (
+            <option key={category} value={category}>
+              {formatCategory(category)}
+            </option>
+          ))}
           <option value={UNCATEGORIZED}>Uncategorized</option>
         </select>
       </div>
 
-      <div className="mt-4 overflow-hidden rounded-xl border border-gray-200 dark:border-gray-800">
+      <div className="mt-6 border-t border-gray-200 dark:border-gray-800" />
+
+      <div className="mt-6 overflow-hidden rounded-xl border border-gray-200 dark:border-gray-800">
         <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-800">
           <thead className="bg-gray-100 dark:bg-gray-900">
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id}>
-                {headerGroup.headers.map((header) => (
-                  <th
-                    key={header.id}
-                    className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400"
-                  >
-                    {header.column.getCanSort() ? (
-                      <button
-                        type="button"
-                        className="flex items-center gap-1"
-                        onClick={header.column.getToggleSortingHandler()}
-                      >
-                        {flexRender(header.column.columnDef.header, header.getContext())}
-                        {header.column.getIsSorted() === "asc" ? (
-                          <ArrowUpIcon className="size-3" />
-                        ) : header.column.getIsSorted() === "desc" ? (
-                          <ArrowDownIcon className="size-3" />
-                        ) : (
-                          <ChevronsUpDownIcon className="size-3 opacity-40" />
-                        )}
-                      </button>
-                    ) : (
-                      flexRender(header.column.columnDef.header, header.getContext())
-                    )}
-                  </th>
-                ))}
+                {headerGroup.headers.map((header) => {
+                  const isSorted = header.column.getIsSorted();
+                  return (
+                    <th
+                      key={header.id}
+                      className={cn(
+                        "px-4 py-3 text-left text-xs font-medium tracking-wide uppercase transition-colors",
+                        isSorted ? "text-primary" : "text-gray-500 dark:text-gray-400",
+                      )}
+                    >
+                      {header.column.getCanSort() ? (
+                        <button
+                          type="button"
+                          className="group flex items-center gap-1.5 outline-none"
+                          onClick={header.column.getToggleSortingHandler()}
+                        >
+                          {flexRender(header.column.columnDef.header, header.getContext())}
+                          {isSorted === "asc" ? (
+                            <ArrowUpIcon className="size-3.5 text-primary" />
+                          ) : isSorted === "desc" ? (
+                            <ArrowDownIcon className="size-3.5 text-primary" />
+                          ) : (
+                            <ChevronsUpDownIcon className="size-3.5 text-gray-400 opacity-60 transition-opacity group-hover:opacity-100 dark:text-gray-500" />
+                          )}
+                        </button>
+                      ) : (
+                        flexRender(header.column.columnDef.header, header.getContext())
+                      )}
+                    </th>
+                  );
+                })}
               </tr>
             ))}
           </thead>

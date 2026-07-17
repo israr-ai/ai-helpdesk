@@ -126,14 +126,18 @@ describe("TicketsTable", () => {
     });
   });
 
-  it("does not render a sort control for the Sender column", async () => {
+  it("requests server-side sorting when the Sender header is clicked", async () => {
     mockedAxios.get.mockResolvedValue({ data: { tickets: [orderTicket] } });
+    const user = userEvent.setup();
 
     renderWithQuery(<TicketsTable />);
     await screen.findByText(orderTicket.subject);
 
-    expect(screen.queryByRole("button", { name: /sender/i })).not.toBeInTheDocument();
-    expect(screen.getByText("Sender")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /sender/i }));
+
+    expect(mockedAxios.get).toHaveBeenLastCalledWith("/api/tickets", {
+      params: { sortBy: "fromName", sortOrder: "asc" },
+    });
   });
 
   it("requests tickets filtered by status when the status filter changes", async () => {
@@ -143,7 +147,7 @@ describe("TicketsTable", () => {
     renderWithQuery(<TicketsTable />);
     await screen.findByText(orderTicket.subject);
 
-    await user.selectOptions(screen.getByDisplayValue("All statuses"), "resolved");
+    await user.selectOptions(screen.getByDisplayValue("All Statuses"), "resolved");
 
     await waitFor(() =>
       expect(mockedAxios.get).toHaveBeenLastCalledWith("/api/tickets", {
@@ -159,7 +163,7 @@ describe("TicketsTable", () => {
     renderWithQuery(<TicketsTable />);
     await screen.findByText(orderTicket.subject);
 
-    await user.selectOptions(screen.getByDisplayValue("All categories"), "uncategorized");
+    await user.selectOptions(screen.getByDisplayValue("All Categories"), "uncategorized");
 
     await waitFor(() =>
       expect(mockedAxios.get).toHaveBeenLastCalledWith("/api/tickets", {
@@ -175,7 +179,7 @@ describe("TicketsTable", () => {
     renderWithQuery(<TicketsTable />);
     await screen.findByText(orderTicket.subject);
 
-    await user.type(screen.getByPlaceholderText(/search sender/i), "jane");
+    await user.type(screen.getByPlaceholderText(/search tickets/i), "jane");
 
     await waitFor(
       () =>

@@ -1,13 +1,18 @@
 import { Router } from "express";
+import { fromNodeHeaders } from "better-auth/node";
 import {
+  createTicketReplySchema,
   ticketsQuerySchema,
   updateTicketAssigneeSchema,
   updateTicketCategorySchema,
   updateTicketStatusSchema,
   UNCATEGORIZED,
 } from "core";
+import { auth } from "../auth";
 import { prisma } from "../db";
-import { Prisma } from "../generated/prisma/client";
+import { Prisma, ReplySenderType } from "../generated/prisma/client";
+import { parseTicketId } from "../lib/parseTicketId";
+import { requireTicketExists } from "../lib/requireTicketExists";
 import { validateBody } from "../lib/validateBody";
 import { requireAuth } from "../middleware/requireAuth";
 
@@ -25,6 +30,14 @@ const TICKET_DETAIL_SELECT = {
   updatedAt: true,
   assignedTo: { select: { id: true, name: true } },
 } satisfies Prisma.TicketSelect;
+
+const TICKET_REPLY_SELECT = {
+  id: true,
+  body: true,
+  senderType: true,
+  createdAt: true,
+  author: { select: { id: true, name: true } },
+} satisfies Prisma.TicketReplySelect;
 
 ticketsRouter.get("/assignees", requireAuth, async (_req, res) => {
   const assignees = await prisma.user.findMany({
@@ -74,7 +87,8 @@ ticketsRouter.get("/", requireAuth, async (req, res) => {
 });
 
 ticketsRouter.get<{ id: string }>("/:id", requireAuth, async (req, res) => {
-  const { id } = req.params;
+  const id = parseTicketId(req.params.id, res);
+  if (!id) return;
 
   const ticket = await prisma.ticket.findUnique({
     select: TICKET_DETAIL_SELECT,
@@ -93,13 +107,10 @@ ticketsRouter.patch<{ id: string }>("/:id/assignee", requireAuth, async (req, re
   const data = validateBody(updateTicketAssigneeSchema, req.body, res);
   if (!data) return;
 
-  const { id } = req.params;
+  const id = parseTicketId(req.params.id, res);
+  if (!id) return;
 
-  const existing = await prisma.ticket.findUnique({ where: { id }, select: { id: true } });
-  if (!existing) {
-    res.status(404).json({ error: "Ticket not found" });
-    return;
-  }
+  if (!(await requireTicketExists(id, res))) return;
 
   if (data.assignedToId) {
     const assignee = await prisma.user.findUnique({
@@ -125,13 +136,10 @@ ticketsRouter.patch<{ id: string }>("/:id/status", requireAuth, async (req, res)
   const data = validateBody(updateTicketStatusSchema, req.body, res);
   if (!data) return;
 
-  const { id } = req.params;
+  const id = parseTicketId(req.params.id, res);
+  if (!id) return;
 
-  const existing = await prisma.ticket.findUnique({ where: { id }, select: { id: true } });
-  if (!existing) {
-    res.status(404).json({ error: "Ticket not found" });
-    return;
-  }
+  if (!(await requireTicketExists(id, res))) return;
 
   const ticket = await prisma.ticket.update({
     where: { id },
@@ -146,13 +154,10 @@ ticketsRouter.patch<{ id: string }>("/:id/category", requireAuth, async (req, re
   const data = validateBody(updateTicketCategorySchema, req.body, res);
   if (!data) return;
 
-  const { id } = req.params;
+  const id = parseTicketId(req.params.id, res);
+  if (!id) return;
 
-  const existing = await prisma.ticket.findUnique({ where: { id }, select: { id: true } });
-  if (!existing) {
-    res.status(404).json({ error: "Ticket not found" });
-    return;
-  }
+  if (!(await requireTicketExists(id, res))) return;
 
   const ticket = await prisma.ticket.update({
     where: { id },
@@ -161,4 +166,45 @@ ticketsRouter.patch<{ id: string }>("/:id/category", requireAuth, async (req, re
   });
 
   res.json({ ticket });
+});
+
+ticketsRouter.get<{ id: string }>("/:id/replies", requireAuth, async (req, res) => {
+  const id = parseTicketId(req.params.id, res);
+  if (!id) return;
+
+  const replies = await prisma.ticketReply.findMany({
+    where: { ticketId: id },
+    select: TICKET_REPLY_SELECT,
+    orderBy: { createdAt: "asc" },
+  });
+
+  res.json({ replies });
+});
+
+ticketsRouter.post<{ id: string }>("/:id/replies", requireAuth, async (req, res) => {
+  const data = validateBody(createTicketReplySchema, req.body, res);
+  if (!data) return;
+
+  const id = parseTicketId(req.params.id, res);
+  if (!id) return;
+
+  if (!(await requireTicketExists(id, res))) return;
+
+  const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
+  if (!session) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+
+  const reply = await prisma.ticketReply.create({
+    data: {
+      ticketId: id,
+      authorId: session.user.id,
+      senderType: ReplySenderType.agent,
+      body: data.body,
+    },
+    select: TICKET_REPLY_SELECT,
+  });
+
+  res.status(201).json({ reply });
 });

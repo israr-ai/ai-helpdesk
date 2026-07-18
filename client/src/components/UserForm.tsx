@@ -10,7 +10,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import axios from "axios";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ErrorMessage } from "@/components/ErrorMessage";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -111,11 +111,7 @@ export function UserForm({ user, onSuccess }: UserFormProps) {
         {errors.role && <p className="text-sm text-destructive">{errors.role.message}</p>}
       </div>
 
-      {error && (
-        <Alert variant="destructive">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      )}
+      {error && <ErrorMessage>{error}</ErrorMessage>}
 
       <DialogFooter>
         <Button type="submit" disabled={pending}>

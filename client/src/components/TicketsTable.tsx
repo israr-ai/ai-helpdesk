@@ -10,13 +10,12 @@ import {
 } from "@tanstack/react-table";
 import { TICKET_STATUSES, TicketCategory, UNCATEGORIZED, type TicketStatus } from "core";
 import {
-  AlertCircleIcon,
   ArrowDownIcon,
   ArrowUpIcon,
   ChevronsUpDownIcon,
   SearchIcon,
 } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ErrorMessage } from "@/components/ErrorMessage";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -171,10 +170,9 @@ export function TicketsTable() {
 
   if (isError) {
     return (
-      <Alert variant="destructive" className="mt-6">
-        <AlertCircleIcon />
-        <AlertDescription>Could not load tickets.</AlertDescription>
-      </Alert>
+      <ErrorMessage icon className="mt-6">
+        Could not load tickets.
+      </ErrorMessage>
     );
   }
 

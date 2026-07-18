@@ -2,8 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axios from "axios";
-import { TicketCategory } from "core";
+import { ReplySenderType, TicketCategory } from "core";
 import { renderWithQuery } from "@/test/renderWithQuery";
+import type { Ticket } from "@/types/ticket";
 import { TicketDetailPage } from "./TicketDetailPage";
 
 vi.mock("axios");
@@ -18,22 +19,41 @@ const assignees = [
   { id: "u2", name: "Bob Agent" },
 ];
 
-const ticket = {
+const ticket: Ticket = {
   id: "1",
   subject: "Where is my order?",
   body: "Hi, I ordered last week and it still hasn't arrived.",
   fromEmail: "jane@example.com",
   fromName: "Jane Customer",
-  status: "open" as const,
+  status: "open",
   category: TicketCategory.refund_request,
   createdAt: "2026-02-20T00:00:00.000Z",
   updatedAt: "2026-02-21T00:00:00.000Z",
   assignedTo: null,
 };
 
-function mockGet(overrides: { ticket?: typeof ticket | Promise<never> } = {}) {
+const replies = [
+  {
+    id: "r1",
+    body: "Thanks for reaching out — looking into this now.",
+    senderType: ReplySenderType.agent,
+    createdAt: "2026-02-20T01:00:00.000Z",
+    author: { id: "u1", name: "Alice Agent" },
+  },
+];
+
+function mockGet(
+  overrides: {
+    ticket?: typeof ticket | Promise<never>;
+    replies?: typeof replies | Promise<never>;
+  } = {},
+) {
   mockedAxios.get.mockImplementation((url: string) => {
     if (url === "/api/tickets/assignees") return Promise.resolve({ data: { assignees } });
+    if (url === "/api/tickets/1/replies") {
+      const value = overrides.replies ?? [];
+      return value instanceof Promise ? value : Promise.resolve({ data: { replies: value } });
+    }
     if (url === "/api/tickets/1") {
       const value = overrides.ticket ?? ticket;
       return value instanceof Promise ? value : Promise.resolve({ data: { ticket: value } });
@@ -102,7 +122,7 @@ describe("TicketDetailPage", () => {
     renderTicketDetailPage();
 
     await screen.findByDisplayValue("Unassigned");
-    expect(screen.getByRole("option", { name: "Alice Agent" })).toBeInTheDocument();
+    expect(await screen.findByRole("option", { name: "Alice Agent" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "Bob Agent" })).toBeInTheDocument();
   });
 
@@ -123,6 +143,7 @@ describe("TicketDetailPage", () => {
 
     renderTicketDetailPage();
     await screen.findByDisplayValue("Unassigned");
+    await screen.findByRole("option", { name: "Alice Agent" });
 
     await user.selectOptions(screen.getByDisplayValue("Unassigned"), "u1");
 
@@ -155,6 +176,7 @@ describe("TicketDetailPage", () => {
 
     renderTicketDetailPage();
     await screen.findByDisplayValue("Unassigned");
+    await screen.findByRole("option", { name: "Alice Agent" });
 
     const assigneeSelect = screen.getByDisplayValue("Unassigned");
     await user.selectOptions(assigneeSelect, "u1");
@@ -231,4 +253,5 @@ describe("TicketDetailPage", () => {
     });
     await waitFor(() => expect(screen.getByDisplayValue("Uncategorized")).toBeInTheDocument());
   });
+
 });

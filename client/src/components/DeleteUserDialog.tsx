@@ -1,7 +1,7 @@
 import { useState } from "react";
 import axios from "axios";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ErrorMessage } from "@/components/ErrorMessage";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
 
@@ -34,11 +34,7 @@ export function DeleteUserDialog({ user, onSuccess, onCancel }: DeleteUserDialog
 
   return (
     <div className="space-y-4">
-      {error && (
-        <Alert variant="destructive">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      )}
+      {error && <ErrorMessage>{error}</ErrorMessage>}
 
       <DialogFooter>
         <Button variant="outline" onClick={onCancel} disabled={deleteUser.isPending}>

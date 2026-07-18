@@ -12,6 +12,10 @@ export enum TicketCategory {
 export const TICKET_SORT_FIELDS = ["subject", "fromName", "status", "category", "createdAt"] as const;
 export type TicketSortField = (typeof TICKET_SORT_FIELDS)[number];
 
+// Prisma's `@default(cuid())` generates CUID v1, so this intentionally uses
+// the (deprecated-but-still-supported) v1 validator, not z.cuid2().
+export const ticketIdSchema = z.cuid({ error: "Invalid ticket ID" });
+
 // Sentinel for "category is null" — lets the category filter offer an
 // "Uncategorized" option alongside the real TicketCategory values.
 export const UNCATEGORIZED = "uncategorized" as const;
@@ -54,3 +58,14 @@ export const updateTicketCategorySchema = z.object({
 });
 
 export type UpdateTicketCategoryInput = z.infer<typeof updateTicketCategorySchema>;
+
+export enum ReplySenderType {
+  agent = "agent",
+  customer = "customer",
+}
+
+export const createTicketReplySchema = z.object({
+  body: z.string().trim().min(1, "Reply cannot be empty"),
+});
+
+export type CreateTicketReplyInput = z.infer<typeof createTicketReplySchema>;

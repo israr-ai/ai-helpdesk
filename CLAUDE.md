@@ -284,6 +284,8 @@ Not yet configured — this is the plan for when the project is ready to go live
 - Validate request bodies with the shared `validateBody(schema, req.body, res)` helper (`server/src/lib/validateBody.ts`) — call it as `const data = validateBody(schema, req.body, res); if (!data) return;`.
 - Don't call `schema.safeParse(req.body)` by hand in each route.
 - Reference: `server/src/routes/users.ts`, `server/src/routes/webhooks.ts`
+- Validate the `:id` route param on ticket routes with `parseTicketId(req.params.id, res)` (`server/src/lib/parseTicketId.ts`) — call it as `const id = parseTicketId(req.params.id, res); if (!id) return;`. It checks the id is a well-formed CUID (via the shared `ticketIdSchema` in `core`) and responds `400` itself if not, before any DB lookup.
+- Reference: `server/src/routes/tickets.ts`
 
 ---
 
@@ -291,6 +293,8 @@ Not yet configured — this is the plan for when the project is ready to go live
 
 - Let async route handlers throw — don't wrap them in `try/catch` just to return a JSON error.
 - Express 5 auto-forwards rejected promises to `server/src/middleware/errorHandler.ts` (registered last, via `app.use(errorHandler)`).
+- On the client, render error/failure text with the shared `<ErrorMessage>` component (`client/src/components/ErrorMessage.tsx`) instead of hand-rolling `<Alert variant="destructive"><AlertDescription>...</AlertDescription></Alert>`. Pass `icon` to show the leading `AlertCircleIcon` (used for page/query-level errors) and `className` for spacing.
+- Reference: `LoginPage.tsx`, `RegisterPage.tsx`, `UserForm.tsx`, `DeleteUserDialog.tsx`, `TicketsTable.tsx`, `TicketDetailPage.tsx`
 
 ---
 

@@ -325,6 +325,7 @@ Not yet configured — this is the plan for when the project is ready to go live
 - Use `renderWithQuery()` (`client/src/test/renderWithQuery.tsx`) for components that use TanStack Query.
 - Place tests beside the component, e.g. `UserPage.tsx` → `UserPage.test.tsx`.
 - Use the **e2e-test-writer** subagent for anything under `e2e/` — don't hand-write Playwright specs.
+- **e2e tests must not duplicate unit-test coverage.** If a behavior is already verified by a component test (mocked axios, isolated render), it doesn't get an e2e test too. An e2e spec should only cover what a component test structurally can't: a change actually persisting through a real backend + database round-trip, a real logged-in session, real navigation across routes/pages, or the full page assembling correctly end-to-end. Before adding an e2e case, check whether the equivalent `*.test.tsx` already proves it — if so, skip it.
 
 ---
 

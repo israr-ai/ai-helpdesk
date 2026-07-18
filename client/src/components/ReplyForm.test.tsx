@@ -3,11 +3,25 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axios from "axios";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ReplySenderType } from "core";
+import { ReplySenderType, TicketCategory } from "core";
+import type { Ticket } from "@/types/ticket";
 import { ReplyForm, type TicketReply } from "./ReplyForm";
 
 vi.mock("axios");
 const mockedAxios = vi.mocked(axios, true);
+
+const ticket: Ticket = {
+  id: "1",
+  subject: "Where is my order?",
+  fromEmail: "jane@example.com",
+  fromName: "Jane Customer",
+  body: "Hi, I ordered last week and it still hasn't arrived.",
+  status: "open",
+  category: TicketCategory.refund_request,
+  createdAt: "2026-02-20T00:00:00.000Z",
+  updatedAt: "2026-02-21T00:00:00.000Z",
+  assignedTo: null,
+};
 
 const existingReply: TicketReply = {
   id: "r1",
@@ -17,13 +31,13 @@ const existingReply: TicketReply = {
   author: { id: "u1", name: "Alice Agent" },
 };
 
-function renderReplyForm(ticket = { id: "1" }, initialReplies: TicketReply[] = []) {
+function renderReplyForm(ticketOverride: Ticket = ticket, initialReplies: TicketReply[] = []) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  queryClient.setQueryData(["ticket-replies", ticket.id], initialReplies);
+  queryClient.setQueryData(["ticket-replies", ticketOverride.id], initialReplies);
 
   render(
     <QueryClientProvider client={queryClient}>
-      <ReplyForm ticket={ticket} />
+      <ReplyForm ticket={ticketOverride} />
     </QueryClientProvider>,
   );
 
@@ -92,7 +106,7 @@ describe("ReplyForm", () => {
     };
     mockedAxios.post.mockResolvedValue({ data: { reply: newReply } });
     const user = userEvent.setup();
-    const { queryClient } = renderReplyForm({ id: "1" }, [existingReply]);
+    const { queryClient } = renderReplyForm(ticket, [existingReply]);
 
     await user.type(
       screen.getByPlaceholderText("Write a reply..."),

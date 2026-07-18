@@ -254,4 +254,16 @@ describe("TicketDetailPage", () => {
     await waitFor(() => expect(screen.getByDisplayValue("Uncategorized")).toBeInTheDocument());
   });
 
+  it("disables the category select while the update is in flight", async () => {
+    mockGet();
+    mockedAxios.patch.mockReturnValue(new Promise(() => {}));
+    const user = userEvent.setup();
+
+    renderTicketDetailPage();
+    const categorySelect = await screen.findByDisplayValue("Refund Request");
+
+    await user.selectOptions(categorySelect, TicketCategory.technical_question);
+
+    expect(categorySelect).toBeDisabled();
+  });
 });

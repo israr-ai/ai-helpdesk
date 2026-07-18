@@ -1,14 +1,20 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
+import { TicketCategory } from "core";
+import type { Ticket } from "@/types/ticket";
 import { TicketSummary } from "./TicketSummary";
 
-const ticket = {
+const ticket: Ticket = {
+  id: "1",
   subject: "Where is my order?",
   fromEmail: "jane@example.com",
   fromName: "Jane Customer",
   body: "Hi, I ordered last week and it still hasn't arrived.",
+  status: "open",
+  category: TicketCategory.refund_request,
   createdAt: "2026-02-20T00:00:00.000Z",
   updatedAt: "2026-02-21T00:00:00.000Z",
+  assignedTo: null,
 };
 
 afterEach(() => {

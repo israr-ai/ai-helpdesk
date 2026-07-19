@@ -59,14 +59,17 @@ describe("ReplyForm", () => {
     expect(screen.getByRole("button", { name: "Send reply" })).toBeInTheDocument();
   });
 
-  it("shows a validation error and does not submit an empty reply", async () => {
+  it("disables the submit button when there is no reply", async () => {
     const user = userEvent.setup();
     renderReplyForm();
 
-    await user.click(screen.getByRole("button", { name: "Send reply" }));
+    expect(screen.getByRole("button", { name: "Send reply" })).toBeDisabled();
 
-    expect(await screen.findByText("Reply cannot be empty")).toBeInTheDocument();
-    expect(mockedAxios.post).not.toHaveBeenCalled();
+    await user.type(screen.getByPlaceholderText("Write a reply..."), "Hi");
+    expect(screen.getByRole("button", { name: "Send reply" })).not.toBeDisabled();
+
+    await user.clear(screen.getByPlaceholderText("Write a reply..."));
+    expect(screen.getByRole("button", { name: "Send reply" })).toBeDisabled();
   });
 
   it("POSTs the reply body to the ticket's replies endpoint", async () => {
@@ -153,7 +156,8 @@ describe("ReplyForm", () => {
       },
     });
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Send reply" })).not.toBeDisabled(),
+      expect(screen.getByPlaceholderText("Write a reply...")).toHaveValue(""),
     );
+    expect(screen.getByRole("button", { name: "Send reply" })).toBeDisabled();
   });
 });

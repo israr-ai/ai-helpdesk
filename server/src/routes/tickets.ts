@@ -1,3 +1,5 @@
+import { createGoogle } from "@ai-sdk/google";
+import { generateText } from "ai";
 import { Router } from "express";
 import { fromNodeHeaders } from "better-auth/node";
 import {
@@ -11,7 +13,6 @@ import {
 import { auth } from "../auth";
 import { prisma } from "../db";
 import { Prisma, ReplySenderType } from "../generated/prisma/client";
-import { polishReply } from "../lib/ai";
 import { parseTicketId } from "../lib/parseTicketId";
 import { requireTicketExists } from "../lib/requireTicketExists";
 import { textToHtml } from "../lib/textToHtml";
@@ -19,6 +20,28 @@ import { validateBody } from "../lib/validateBody";
 import { requireAuth } from "../middleware/requireAuth";
 
 export const ticketsRouter = Router();
+
+async function polishReply(body: string, agentName: string, customerName: string | null): Promise<string> {
+  if (!process.env.GEMINI_API_KEY) {
+    throw new Error("GEMINI_API_KEY environment variable is required");
+  }
+
+  const google = createGoogle({ apiKey: process.env.GEMINI_API_KEY });
+
+  const { text } = await generateText({
+    model: google("gemini-flash-latest"),
+    system:
+      "You polish customer support reply drafts written by support agents. " +
+      "Improve grammar, clarity, and tone while keeping the meaning, facts, and intent unchanged. " +
+      "Keep it concise. Reply with only the polished text, no preamble or quotes. " +
+      (customerName
+        ? `Open the reply by addressing the customer by name: ${customerName}.`
+        : "Open the reply with a friendly greeting."),
+    prompt: body,
+  });
+
+  return `${text.trim()}\n\n— ${agentName}\nhttps://codewithmosh.com`;
+}
 
 const TICKET_DETAIL_SELECT = {
   id: true,
@@ -220,9 +243,20 @@ ticketsRouter.post<{ id: string }>("/:id/replies/polish", requireAuth, async (re
   const id = parseTicketId(req.params.id, res);
   if (!id) return;
 
-  if (!(await requireTicketExists(id, res))) return;
+  const ticket = await prisma.ticket.findUnique({ where: { id }, select: { fromName: true } });
+  if (!ticket) {
+    res.status(404).json({ error: "Ticket not found" });
+    return;
+  }
 
-  const body = await polishReply(data.body);
+  const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
+  if (!session) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+
+  const customerFirstName = ticket.fromName?.trim().split(/\s+/)[0] ?? null;
+  const body = await polishReply(data.body, session.user.name, customerFirstName);
 
   res.json({ body });
 });

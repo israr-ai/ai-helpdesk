@@ -38,7 +38,7 @@ export function ReplyForm({ ticket }: ReplyFormProps) {
     getValues,
     setValue,
     watch,
-    formState: { errors, isSubmitting },
+    formState: { isSubmitting },
   } = useForm<CreateTicketReplyInput>({
     resolver: zodResolver(createTicketReplySchema),
     defaultValues: { body: "" },
@@ -96,16 +96,15 @@ export function ReplyForm({ ticket }: ReplyFormProps) {
       </label>
       <textarea
         id="reply-body"
-        rows={3}
+        rows={6}
         placeholder="Write a reply..."
         className={TEXTAREA_CLASSNAME}
         {...register("body")}
       />
-      {errors.body && <p className="mt-1.5 text-sm text-destructive">{errors.body.message}</p>}
       {polishMutation.isError && (
         <ErrorMessage className="mt-1.5">Couldn't polish the reply. Please try again.</ErrorMessage>
       )}
-      <div className="mt-3 flex justify-between">
+      <div className="mt-3 flex gap-3">
         <Button
           type="button"
           variant="outline"
@@ -114,7 +113,7 @@ export function ReplyForm({ ticket }: ReplyFormProps) {
         >
           {polishMutation.isPending ? "Polishing..." : "Polish"}
         </Button>
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" disabled={bodyEmpty || pending}>
           {pending ? "Sending..." : "Send reply"}
         </Button>
       </div>

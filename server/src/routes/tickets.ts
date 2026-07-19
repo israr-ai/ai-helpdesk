@@ -11,6 +11,7 @@ import {
 import { auth } from "../auth";
 import { prisma } from "../db";
 import { Prisma, ReplySenderType } from "../generated/prisma/client";
+import { polishReply } from "../lib/ai";
 import { parseTicketId } from "../lib/parseTicketId";
 import { requireTicketExists } from "../lib/requireTicketExists";
 import { textToHtml } from "../lib/textToHtml";
@@ -210,4 +211,18 @@ ticketsRouter.post<{ id: string }>("/:id/replies", requireAuth, async (req, res)
   });
 
   res.status(201).json({ reply });
+});
+
+ticketsRouter.post<{ id: string }>("/:id/replies/polish", requireAuth, async (req, res) => {
+  const data = validateBody(createTicketReplySchema, req.body, res);
+  if (!data) return;
+
+  const id = parseTicketId(req.params.id, res);
+  if (!id) return;
+
+  if (!(await requireTicketExists(id, res))) return;
+
+  const body = await polishReply(data.body);
+
+  res.json({ body });
 });

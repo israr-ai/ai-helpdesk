@@ -8,6 +8,7 @@ import {
   type ReplySenderType,
 } from "core";
 import { Button } from "@/components/ui/button";
+import { ErrorMessage } from "@/components/ErrorMessage";
 import { FORM_LABEL_CLASSNAME } from "@/lib/styles";
 import type { Ticket } from "@/types/ticket";
 
@@ -34,6 +35,9 @@ export function ReplyForm({ ticket }: ReplyFormProps) {
     register,
     handleSubmit,
     reset,
+    getValues,
+    setValue,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<CreateTicketReplyInput>({
     resolver: zodResolver(createTicketReplySchema),
@@ -57,11 +61,29 @@ export function ReplyForm({ ticket }: ReplyFormProps) {
     },
   });
 
+  const polishMutation = useMutation({
+    mutationFn: async (values: CreateTicketReplyInput) => {
+      const res = await axios.post<{ body: string }>(
+        `/api/tickets/${ticket.id}/replies/polish`,
+        values,
+      );
+      return res.data.body;
+    },
+    onSuccess: (body) => {
+      setValue("body", body, { shouldDirty: true });
+    },
+  });
+
   function onSubmit(values: CreateTicketReplyInput) {
     replyMutation.mutate(values);
   }
 
+  function onPolish() {
+    polishMutation.mutate({ body: getValues("body") });
+  }
+
   const pending = isSubmitting || replyMutation.isPending;
+  const bodyEmpty = watch("body").trim().length === 0;
 
   return (
     <form
@@ -80,7 +102,18 @@ export function ReplyForm({ ticket }: ReplyFormProps) {
         {...register("body")}
       />
       {errors.body && <p className="mt-1.5 text-sm text-destructive">{errors.body.message}</p>}
-      <div className="mt-3 flex justify-end">
+      {polishMutation.isError && (
+        <ErrorMessage className="mt-1.5">Couldn't polish the reply. Please try again.</ErrorMessage>
+      )}
+      <div className="mt-3 flex justify-between">
+        <Button
+          type="button"
+          variant="outline"
+          disabled={bodyEmpty || polishMutation.isPending || pending}
+          onClick={onPolish}
+        >
+          {polishMutation.isPending ? "Polishing..." : "Polish"}
+        </Button>
         <Button type="submit" disabled={pending}>
           {pending ? "Sending..." : "Send reply"}
         </Button>

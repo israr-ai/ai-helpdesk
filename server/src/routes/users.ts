@@ -90,7 +90,10 @@ usersRouter.delete<{ id: string }>("/:id", requireRole(["admin"]), async (req, r
     return;
   }
 
-  await prisma.user.update({ where: { id }, data: { deletedAt: new Date() } });
+  await prisma.$transaction([
+    prisma.user.update({ where: { id }, data: { deletedAt: new Date() } }),
+    prisma.ticket.updateMany({ where: { assignedToId: id }, data: { assignedToId: null } }),
+  ]);
 
   const ctx = await auth.$context;
   await ctx.internalAdapter.deleteUserSessions(id);

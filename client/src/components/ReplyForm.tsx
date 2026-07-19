@@ -14,6 +14,7 @@ import type { Ticket } from "@/types/ticket";
 export interface TicketReply {
   id: string;
   body: string;
+  bodyHtml: string;
   senderType: ReplySenderType;
   createdAt: string;
   author: { id: string; name: string };

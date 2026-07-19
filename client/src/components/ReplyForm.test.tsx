@@ -26,6 +26,7 @@ const ticket: Ticket = {
 const existingReply: TicketReply = {
   id: "r1",
   body: "Thanks for reaching out — looking into this now.",
+  bodyHtml: "Thanks for reaching out — looking into this now.",
   senderType: ReplySenderType.agent,
   createdAt: "2026-02-20T01:00:00.000Z",
   author: { id: "u1", name: "Alice Agent" },
@@ -100,6 +101,7 @@ describe("ReplyForm", () => {
     const newReply: TicketReply = {
       id: "r2",
       body: "We shipped a replacement today.",
+      bodyHtml: "We shipped a replacement today.",
       senderType: ReplySenderType.agent,
       createdAt: "2026-02-22T00:00:00.000Z",
       author: { id: "u1", name: "Alice Agent" },

@@ -27,6 +27,7 @@ const replies: TicketReply[] = [
   {
     id: "r1",
     body: "Thanks for reaching out — looking into this now.",
+    bodyHtml: "Thanks for reaching out — looking into this now.",
     senderType: ReplySenderType.agent,
     createdAt: "2026-02-20T01:00:00.000Z",
     author: { id: "u1", name: "Alice Agent" },
@@ -87,6 +88,7 @@ describe("ReplyThread", () => {
     const customerReply: TicketReply = {
       id: "r2",
       body: "Any update on this?",
+      bodyHtml: "Any update on this?",
       senderType: ReplySenderType.customer,
       createdAt: "2026-02-20T02:00:00.000Z",
       author: { id: "c1", name: "Jane Customer" },

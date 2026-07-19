@@ -13,6 +13,7 @@ import { prisma } from "../db";
 import { Prisma, ReplySenderType } from "../generated/prisma/client";
 import { parseTicketId } from "../lib/parseTicketId";
 import { requireTicketExists } from "../lib/requireTicketExists";
+import { textToHtml } from "../lib/textToHtml";
 import { validateBody } from "../lib/validateBody";
 import { requireAuth } from "../middleware/requireAuth";
 
@@ -34,6 +35,7 @@ const TICKET_DETAIL_SELECT = {
 const TICKET_REPLY_SELECT = {
   id: true,
   body: true,
+  bodyHtml: true,
   senderType: true,
   createdAt: true,
   author: { select: { id: true, name: true } },
@@ -202,6 +204,7 @@ ticketsRouter.post<{ id: string }>("/:id/replies", requireAuth, async (req, res)
       authorId: session.user.id,
       senderType: ReplySenderType.agent,
       body: data.body,
+      bodyHtml: textToHtml(data.body),
     },
     select: TICKET_REPLY_SELECT,
   });

@@ -2,6 +2,7 @@ import axios from "axios";
 import { useQuery } from "@tanstack/react-query";
 import { ReplySenderType } from "core";
 import type { TicketReply } from "@/components/ReplyForm";
+import { SanitizedHtml } from "@/components/SanitizedHtml";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Ticket } from "@/types/ticket";
@@ -70,9 +71,10 @@ export function ReplyThread({ ticket }: ReplyThreadProps) {
                   {new Date(reply.createdAt).toLocaleString()}
                 </span>
               </div>
-              <p className="mt-1.5 text-sm whitespace-pre-wrap text-gray-700 dark:text-gray-300">
-                {reply.body}
-              </p>
+              <SanitizedHtml
+                html={reply.body}
+                className="mt-1.5 text-sm whitespace-pre-wrap text-gray-700 dark:text-gray-300"
+              />
             </li>
           ))}
         </ul>

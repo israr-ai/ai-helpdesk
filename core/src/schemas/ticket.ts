@@ -33,10 +33,10 @@ export const ticketsQuerySchema = z.object({
 export type TicketsQuery = z.infer<typeof ticketsQuerySchema>;
 
 export const receiveEmailSchema = z.object({
-  fromEmail: z.email("Please provide a valid email address"),
-  fromName: z.string().trim().min(1).optional(),
-  subject: z.string().trim().min(1, "Subject is required"),
-  body: z.string().trim().min(1, "Body is required"),
+  fromEmail: z.email("Please provide a valid email address").max(254),
+  fromName: z.string().trim().min(1).max(255).optional(),
+  subject: z.string().trim().min(1, "Subject is required").max(255),
+  body: z.string().trim().min(1, "Body is required").max(1000),
 });
 
 export type ReceiveEmailInput = z.infer<typeof receiveEmailSchema>;

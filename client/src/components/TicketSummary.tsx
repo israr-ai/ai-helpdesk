@@ -1,3 +1,4 @@
+import { SanitizedHtml } from "@/components/SanitizedHtml";
 import type { Ticket } from "@/types/ticket";
 
 interface TicketSummaryProps {
@@ -29,9 +30,10 @@ export function TicketSummary({ ticket }: TicketSummaryProps) {
         <p className="text-sm text-gray-500 dark:text-gray-400">
           From {ticket.fromName ?? ticket.fromEmail}
         </p>
-        <p className="mt-3 text-base whitespace-pre-wrap text-gray-900 dark:text-gray-100">
-          {ticket.body}
-        </p>
+        <SanitizedHtml
+          html={ticket.body}
+          className="mt-3 text-base whitespace-pre-wrap text-gray-900 dark:text-gray-100"
+        />
       </div>
     </div>
   );

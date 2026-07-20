@@ -12,7 +12,7 @@ import {
 } from "core";
 import { auth } from "../auth";
 import { prisma } from "../db";
-import { Prisma, ReplySenderType } from "../generated/prisma/client";
+import { Prisma, ReplySenderType, TicketCategory } from "../generated/prisma/client";
 import { parseTicketId } from "../lib/parseTicketId";
 import { requireTicketExists } from "../lib/requireTicketExists";
 import { textToHtml } from "../lib/textToHtml";
@@ -98,6 +98,28 @@ export async function summarizeTicket(
   });
 
   return text.trim();
+}
+
+const CLASSIFIABLE_CATEGORIES = Object.values(TicketCategory);
+
+export async function classifyTicket(subject: string, body: string): Promise<TicketCategory | null> {
+  if (!process.env.GEMINI_API_KEY) {
+    throw new Error("GEMINI_API_KEY environment variable is required");
+  }
+
+  const google = createGoogle({ apiKey: process.env.GEMINI_API_KEY });
+
+  const { text } = await generateText({
+    model: google("gemini-flash-latest"),
+    system:
+      "You classify customer support tickets into exactly one category. " +
+      `Reply with only one of these exact words: ${CLASSIFIABLE_CATEGORIES.join(", ")}, or "unclear" if none of ` +
+      "them clearly fit. No preamble, no punctuation, no quotes — just the single word.",
+    prompt: `Subject: ${subject}\n\n${body}`,
+  });
+
+  const category = text.trim().toLowerCase();
+  return (CLASSIFIABLE_CATEGORIES as string[]).includes(category) ? (category as TicketCategory) : null;
 }
 
 const TICKET_DETAIL_SELECT = {

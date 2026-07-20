@@ -21,7 +21,11 @@ import { requireAuth } from "../middleware/requireAuth";
 
 export const ticketsRouter = Router();
 
-async function polishReply(body: string, agentName: string, customerName: string | null): Promise<string> {
+export async function polishReply(
+  body: string,
+  agentName: string,
+  customerName: string | null,
+): Promise<string> {
   if (!process.env.GEMINI_API_KEY) {
     throw new Error("GEMINI_API_KEY environment variable is required");
   }
@@ -41,6 +45,59 @@ async function polishReply(body: string, agentName: string, customerName: string
   });
 
   return `${text.trim()}\n\n— ${agentName}\nhttps://codewithmosh.com`;
+}
+
+interface SummarizableReply {
+  body: string;
+  senderType: ReplySenderType;
+  author: { name: string };
+}
+
+interface SummarizableTicket {
+  subject: string;
+  body: string;
+  fromName: string | null;
+  fromEmail: string;
+}
+
+function buildTicketTranscript(ticket: SummarizableTicket, replies: SummarizableReply[]): string {
+  const lines = [
+    `Subject: ${ticket.subject}`,
+    `Customer (${ticket.fromName ?? ticket.fromEmail}): ${ticket.body}`,
+  ];
+
+  for (const reply of replies) {
+    const label =
+      reply.senderType === ReplySenderType.agent
+        ? `Agent (${reply.author.name})`
+        : `Customer (${reply.author.name})`;
+    lines.push(`${label}: ${reply.body}`);
+  }
+
+  return lines.join("\n\n");
+}
+
+export async function summarizeTicket(
+  ticket: SummarizableTicket,
+  replies: SummarizableReply[],
+): Promise<string> {
+  if (!process.env.GEMINI_API_KEY) {
+    throw new Error("GEMINI_API_KEY environment variable is required");
+  }
+
+  const google = createGoogle({ apiKey: process.env.GEMINI_API_KEY });
+
+  const { text } = await generateText({
+    model: google("gemini-flash-latest"),
+    system:
+      "You summarize customer support tickets for a busy support agent. " +
+      "Read the original message and the full reply history, then write a short summary " +
+      "(2-4 sentences) covering what the customer wants, what's been done so far, and any " +
+      "open question or next step. Reply with only the summary text, no preamble or quotes.",
+    prompt: buildTicketTranscript(ticket, replies),
+  });
+
+  return text.trim();
 }
 
 const TICKET_DETAIL_SELECT = {
@@ -201,7 +258,7 @@ ticketsRouter.get<{ id: string }>("/:id/replies", requireAuth, async (req, res) 
   const replies = await prisma.ticketReply.findMany({
     where: { ticketId: id },
     select: TICKET_REPLY_SELECT,
-    orderBy: { createdAt: "asc" },
+    orderBy: { createdAt: "desc" },
   });
 
   res.json({ replies });
@@ -259,4 +316,28 @@ ticketsRouter.post<{ id: string }>("/:id/replies/polish", requireAuth, async (re
   const body = await polishReply(data.body, session.user.name, customerFirstName);
 
   res.json({ body });
+});
+
+ticketsRouter.post<{ id: string }>("/:id/summary", requireAuth, async (req, res) => {
+  const id = parseTicketId(req.params.id, res);
+  if (!id) return;
+
+  const ticket = await prisma.ticket.findUnique({
+    where: { id },
+    select: { subject: true, body: true, fromName: true, fromEmail: true },
+  });
+  if (!ticket) {
+    res.status(404).json({ error: "Ticket not found" });
+    return;
+  }
+
+  const replies = await prisma.ticketReply.findMany({
+    where: { ticketId: id },
+    select: { body: true, senderType: true, author: { select: { name: true } } },
+    orderBy: { createdAt: "asc" },
+  });
+
+  const summary = await summarizeTicket(ticket, replies);
+
+  res.json({ summary });
 });

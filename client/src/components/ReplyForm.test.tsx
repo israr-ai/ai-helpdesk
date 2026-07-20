@@ -100,7 +100,7 @@ describe("ReplyForm", () => {
     );
   });
 
-  it("appends the new reply to the ticket-replies cache and clears the textarea", async () => {
+  it("prepends the new reply to the ticket-replies cache and clears the textarea", async () => {
     const newReply: TicketReply = {
       id: "r2",
       body: "We shipped a replacement today.",
@@ -121,8 +121,8 @@ describe("ReplyForm", () => {
 
     await waitFor(() =>
       expect(queryClient.getQueryData(["ticket-replies", "1"])).toEqual([
-        existingReply,
         newReply,
+        existingReply,
       ]),
     );
     expect(screen.getByPlaceholderText("Write a reply...")).toHaveValue("");

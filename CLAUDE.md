@@ -327,6 +327,14 @@ Not yet configured — this is the plan for when the project is ready to go live
 - Use the **e2e-test-writer** subagent for anything under `e2e/` — don't hand-write Playwright specs.
 - **e2e tests must not duplicate unit-test coverage.** If a behavior is already verified by a component test (mocked axios, isolated render), it doesn't get an e2e test too. An e2e spec should only cover what a component test structurally can't: a change actually persisting through a real backend + database round-trip, a real logged-in session, real navigation across routes/pages, or the full page assembling correctly end-to-end. Before adding an e2e case, check whether the equivalent `*.test.tsx` already proves it — if so, skip it.
 
+**Server (backend logic)**
+- Framework: Bun's built-in test runner (`bun:test`) — no extra install needed since the server already runs on Bun.
+- Run with `cd server && bun test`.
+- Place tests beside the file they cover, e.g. `tickets.ts` → `tickets.<thing>.test.ts`.
+- Don't call real external services (Gemini, the database, etc.) in these tests. Mock them with `mock.module(...)` — e.g. mocking `"ai"`'s `generateText` in `tickets.polishReply.test.ts` so no real AI call happens.
+- These are for pure logic that doesn't need a real HTTP request or database (string formatting, small helper functions, etc.). Anything that needs a real logged-in session, a real DB round-trip, or a real route call is an e2e concern, not a unit test.
+- Reference: `server/src/routes/tickets.polishReply.test.ts`
+
 ---
 
 ## Documentation

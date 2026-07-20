@@ -54,8 +54,8 @@ export function ReplyForm({ ticket }: ReplyFormProps) {
     },
     onSuccess: (reply) => {
       queryClient.setQueryData<TicketReply[]>(["ticket-replies", ticket.id], (old) => [
-        ...(old ?? []),
         reply,
+        ...(old ?? []),
       ]);
       reset();
     },

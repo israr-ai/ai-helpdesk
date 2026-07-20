@@ -12,7 +12,7 @@ interface ClassifyJobData {
 }
 
 // Retries a few times with exponential backoff — the failure mode here is almost
-// always a transient Gemini error, not a bad payload.
+// always a transient Groq error, not a bad payload.
 async function createQueue() {
   await boss.createQueue(CLASSIFY_QUEUE, { retryLimit: 3, retryBackoff: true });
 }
@@ -32,7 +32,7 @@ export async function startQueue() {
   });
 }
 
-// Enqueues the job and returns once it's durably persisted — the Gemini call itself
+// Enqueues the job and returns once it's durably persisted — the Groq call itself
 // happens later, out of process, so this never blocks the caller on model latency.
 export async function enqueueClassifyJob(ticket: Pick<Ticket, "id" | "subject" | "body">) {
   const data: ClassifyJobData = { ticketId: ticket.id, subject: ticket.subject, body: ticket.body };

@@ -39,6 +39,8 @@ export interface TicketRow {
 }
 
 export const STATUS_VARIANTS: Record<TicketStatus, "default" | "secondary" | "outline"> = {
+  new: "outline",
+  processing: "secondary",
   open: "default",
   resolved: "secondary",
   closed: "outline",

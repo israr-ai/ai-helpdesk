@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const TICKET_STATUSES = ["open", "resolved", "closed"] as const;
+export const TICKET_STATUSES = ["new", "processing", "open", "resolved", "closed"] as const;
 export type TicketStatus = (typeof TICKET_STATUSES)[number];
 
 export enum TicketCategory {

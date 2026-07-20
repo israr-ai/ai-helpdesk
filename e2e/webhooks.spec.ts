@@ -10,7 +10,7 @@ function uniqueEmail(prefix: string) {
 }
 
 test.describe("POST /api/webhooks/email", () => {
-  test("valid secret + valid body creates an open ticket", async ({ request }) => {
+  test("valid secret + valid body creates a new ticket", async ({ request }) => {
     const fromEmail = uniqueEmail("customer");
     const subject = `Help with my order ${Date.now()}`;
 
@@ -30,7 +30,7 @@ test.describe("POST /api/webhooks/email", () => {
     expect(json.ticket).toMatchObject({
       subject,
       fromEmail,
-      status: "open",
+      status: "new",
     });
     expect(json.ticket.id).toBeTruthy();
     expect(json.ticket.createdAt).toBeTruthy();
@@ -112,7 +112,7 @@ test.describe("POST /api/webhooks/email", () => {
     expect(json.ticket).toMatchObject({
       subject,
       fromEmail,
-      status: "open",
+      status: "new",
     });
   });
 });

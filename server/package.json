@@ -18,7 +18,7 @@
     "db:test:setup": "NODE_ENV=test bun prisma/ensure-test-db.ts && NODE_ENV=test bunx --bun prisma migrate deploy && NODE_ENV=test bun prisma/seed.ts"
   },
   "dependencies": {
-    "@ai-sdk/google": "^4.0.18",
+    "@ai-sdk/groq": "^4.0.12",
     "@prisma/adapter-pg": "^7.8.0",
     "@prisma/client": "^7.8.0",
     "ai": "^7.0.31",

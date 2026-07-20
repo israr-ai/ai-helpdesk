@@ -61,16 +61,16 @@ describe("summarizeTicket", () => {
     expect(call.prompt).toContain("Customer (jane@example.com):");
   });
 
-  it("throws when GEMINI_API_KEY is not configured", async () => {
-    const original = process.env.GEMINI_API_KEY;
-    delete process.env.GEMINI_API_KEY;
+  it("throws when GROQ_API_KEY is not configured", async () => {
+    const original = process.env.GROQ_API_KEY;
+    delete process.env.GROQ_API_KEY;
 
     try {
       await expect(summarizeTicket(ticket, [])).rejects.toThrow(
-        "GEMINI_API_KEY environment variable is required",
+        "GROQ_API_KEY environment variable is required",
       );
     } finally {
-      process.env.GEMINI_API_KEY = original;
+      process.env.GROQ_API_KEY = original;
     }
   });
 });

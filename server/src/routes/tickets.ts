@@ -1,4 +1,4 @@
-import { createGoogle } from "@ai-sdk/google";
+import { createGroq } from "@ai-sdk/groq";
 import { generateText } from "ai";
 import { Router } from "express";
 import { fromNodeHeaders } from "better-auth/node";
@@ -26,14 +26,14 @@ export async function polishReply(
   agentName: string,
   customerName: string | null,
 ): Promise<string> {
-  if (!process.env.GEMINI_API_KEY) {
-    throw new Error("GEMINI_API_KEY environment variable is required");
+  if (!process.env.GROQ_API_KEY) {
+    throw new Error("GROQ_API_KEY environment variable is required");
   }
 
-  const google = createGoogle({ apiKey: process.env.GEMINI_API_KEY });
+  const groq = createGroq({ apiKey: process.env.GROQ_API_KEY });
 
   const { text } = await generateText({
-    model: google("gemini-flash-latest"),
+    model: groq("openai/gpt-oss-20b"),
     system:
       "You polish customer support reply drafts written by support agents. " +
       "Improve grammar, clarity, and tone while keeping the meaning, facts, and intent unchanged. " +
@@ -81,14 +81,14 @@ export async function summarizeTicket(
   ticket: SummarizableTicket,
   replies: SummarizableReply[],
 ): Promise<string> {
-  if (!process.env.GEMINI_API_KEY) {
-    throw new Error("GEMINI_API_KEY environment variable is required");
+  if (!process.env.GROQ_API_KEY) {
+    throw new Error("GROQ_API_KEY environment variable is required");
   }
 
-  const google = createGoogle({ apiKey: process.env.GEMINI_API_KEY });
+  const groq = createGroq({ apiKey: process.env.GROQ_API_KEY });
 
   const { text } = await generateText({
-    model: google("gemini-flash-latest"),
+    model: groq("openai/gpt-oss-20b"),
     system:
       "You summarize customer support tickets for a busy support agent. " +
       "Read the original message and the full reply history, then write a short summary " +
@@ -103,14 +103,14 @@ export async function summarizeTicket(
 const CLASSIFIABLE_CATEGORIES = Object.values(TicketCategory);
 
 export async function classifyTicket(subject: string, body: string): Promise<TicketCategory | null> {
-  if (!process.env.GEMINI_API_KEY) {
-    throw new Error("GEMINI_API_KEY environment variable is required");
+  if (!process.env.GROQ_API_KEY) {
+    throw new Error("GROQ_API_KEY environment variable is required");
   }
 
-  const google = createGoogle({ apiKey: process.env.GEMINI_API_KEY });
+  const groq = createGroq({ apiKey: process.env.GROQ_API_KEY });
 
   const { text } = await generateText({
-    model: google("gemini-flash-latest"),
+    model: groq("openai/gpt-oss-20b"),
     system:
       "You classify customer support tickets into exactly one category. " +
       `Reply with only one of these exact words: ${CLASSIFIABLE_CATEGORIES.join(", ")}, or "unclear" if none of ` +
@@ -120,6 +120,47 @@ export async function classifyTicket(subject: string, body: string): Promise<Tic
 
   const category = text.trim().toLowerCase();
   return (CLASSIFIABLE_CATEGORIES as string[]).includes(category) ? (category as TicketCategory) : null;
+}
+
+const UNRESOLVED_SENTINEL = "UNRESOLVED";
+
+// Returns a ready-to-send resolution reply, or null if the ticket should go to a human
+// agent instead — either because the knowledge base doesn't clearly cover it, or because
+// it matches one of the knowledge base's own escalation rules (legal threats, refund
+// requests outside the policy window, chargebacks, account security, low confidence).
+export async function attemptAutoResolveTicket(
+  subject: string,
+  body: string,
+  knowledgeBase: string,
+  customerName: string | null,
+): Promise<string | null> {
+  if (!process.env.GROQ_API_KEY) {
+    throw new Error("GROQ_API_KEY environment variable is required");
+  }
+
+  const groq = createGroq({ apiKey: process.env.GROQ_API_KEY });
+
+  const { text } = await generateText({
+    model: groq("openai/gpt-oss-20b"),
+    system:
+      "You are a customer support assistant that auto-resolves incoming support tickets using ONLY the " +
+      "knowledge base below. Never invent policy, steps, or facts that aren't in it.\n\n" +
+      `${knowledgeBase}\n\n` +
+      "If the knowledge base clearly and fully answers the customer's message, reply with only the finished, " +
+      "customer-facing resolution message, ready to send as-is: no preamble or quotes. Use a professional, " +
+      "customer-friendly tone and format it properly for an email — short paragraphs or a numbered/bulleted " +
+      "list where that aids clarity. " +
+      (customerName
+        ? `Open by addressing the customer by name: ${customerName}. `
+        : "Open with a friendly greeting. ") +
+      'Close on its own line with the sign-off "Code with Mosh Support" (no agent name). ' +
+      "Otherwise — including any case covered by the knowledge base's own Escalation Rules section, or if " +
+      `you're not confident — reply with exactly the single word ${UNRESOLVED_SENTINEL} and nothing else.`,
+    prompt: `Subject: ${subject}\n\n${body}`,
+  });
+
+  const trimmed = text.trim();
+  return trimmed === UNRESOLVED_SENTINEL ? null : trimmed;
 }
 
 const TICKET_DETAIL_SELECT = {

@@ -1,7 +1,7 @@
 import { prisma } from "../src/db";
 import { TicketCategory, TicketStatus } from "../src/generated/prisma/client";
 
-const TICKET_COUNT = 1000;
+const TICKET_COUNT = 100;
 
 const FIRST_NAMES = [
   "Olivia", "Liam", "Emma", "Noah", "Ava", "Ethan", "Sophia", "Mason",

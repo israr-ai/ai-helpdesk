@@ -2,7 +2,8 @@ import express from "express";
 import { toNodeHandler } from "better-auth/node";
 import { auth } from "./auth";
 import { prisma } from "./db";
-import { startQueue } from "./jobs/classifyTicket";
+import { startQueue as startAutoResolveQueue } from "./jobs/autoResolveTicket";
+import { startQueue as startClassifyQueue } from "./jobs/classifyTicket";
 import { boss } from "./lib/queue";
 import { errorHandler } from "./middleware/errorHandler";
 import { ticketsRouter } from "./routes/tickets";
@@ -39,7 +40,8 @@ app.use(errorHandler);
 boss.on("error", (err) => console.error("pg-boss error:", err));
 
 await boss.start();
-await startQueue();
+await startClassifyQueue();
+await startAutoResolveQueue();
 
 app.listen(port, () => {
   console.log(`Server listening on http://localhost:${port}`);

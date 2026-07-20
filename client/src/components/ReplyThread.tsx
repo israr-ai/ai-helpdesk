@@ -72,7 +72,7 @@ export function ReplyThread({ ticket }: ReplyThreadProps) {
                 </span>
               </div>
               <SanitizedHtml
-                html={reply.body}
+                html={reply.bodyHtml}
                 className="mt-1.5 text-sm whitespace-pre-wrap text-gray-700 dark:text-gray-300"
               />
             </li>

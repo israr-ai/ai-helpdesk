@@ -1,7 +1,8 @@
 import { Router } from "express";
 import { receiveEmailSchema } from "core";
-import { enqueueClassifyJob } from "../jobs/classifyTicket";
 import { prisma } from "../db";
+import { enqueueAutoResolveJob } from "../jobs/autoResolveTicket";
+import { enqueueClassifyJob } from "../jobs/classifyTicket";
 import { validateBody } from "../lib/validateBody";
 
 export const webhooksRouter = Router();
@@ -19,12 +20,17 @@ webhooksRouter.post("/email", async (req, res) => {
 
   const ticket = await prisma.ticket.create({
     data: { fromEmail, fromName, subject, body },
-    select: { id: true, subject: true, body: true, fromEmail: true, status: true, createdAt: true },
+    select: { id: true, subject: true, body: true, fromEmail: true, fromName: true, status: true, createdAt: true },
   });
 
-  // Enqueues via pg-boss and returns once the job is durably persisted — actual
-  // classification runs out of process in the worker, so this doesn't block the response.
+  // Both enqueues go through pg-boss and return once durably persisted — actual
+  // classification/resolution runs out of process in the workers, so neither blocks the response.
   await enqueueClassifyJob(ticket);
+  const claimedForAutoResolve = await enqueueAutoResolveJob(ticket);
+
+  // enqueueAutoResolveJob already flipped the DB row to "processing" — reflect that in
+  // the response instead of the pre-claim "new" value captured by prisma.ticket.create above.
+  if (claimedForAutoResolve) ticket.status = "processing";
 
   res.status(201).json({ ticket });
 });

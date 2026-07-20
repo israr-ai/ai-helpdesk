@@ -69,6 +69,21 @@ test.describe("Ticket detail page (/tickets/:id)", () => {
     const ticket = await seedTicket(request);
 
     await loginAsAgent(page);
+
+    // A freshly-webhooked ticket is immediately claimed by the AI auto-resolve
+    // pipeline ("new" -> "processing"), which locks the status select in the UI
+    // until AI hands off to "open"/"resolved". e2e has no GEMINI_API_KEY
+    // configured, so that hand-off only happens eventually via the dead-letter
+    // queue's safety net — too slow/racy to wait on here. This test is about
+    // the selects persisting a change, not the AI hand-off, so release the
+    // AI's claim deterministically through the real status endpoint (the same
+    // PATCH the UI itself calls) before asserting on select defaults.
+    const releaseResponse = await page.request.patch(
+      `${API_BASE_URL}/api/tickets/${ticket.id}/status`,
+      { data: { status: "open" } },
+    );
+    expect(releaseResponse.ok()).toBeTruthy();
+
     await page.goto(`/tickets/${ticket.id}`);
     await expect(page.getByRole("heading", { name: ticket.subject })).toBeVisible();
 
@@ -76,7 +91,8 @@ test.describe("Ticket detail page (/tickets/:id)", () => {
     const categorySelect = page.getByRole("combobox").nth(1);
     const assigneeSelect = page.getByRole("combobox").nth(2);
 
-    // Defaults from a freshly-webhooked ticket: open, uncategorized, unassigned.
+    // Defaults once the ticket is off the AI-owned "new"/"processing" statuses:
+    // open, uncategorized, unassigned.
     await expect(statusSelect).toHaveValue("open");
     await expect(categorySelect).toHaveValue("");
     await expect(assigneeSelect).toHaveValue("");

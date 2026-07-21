@@ -17,10 +17,10 @@ beforeEach(() => {
 });
 
 describe("polishReply", () => {
-  it("signs the polished text with the agent's name and the codewithmosh.com link", async () => {
+  it("signs the polished text with the agent's name and the israrx.in link", async () => {
     const result = await polishReply("thx for the msg", "Alice Agent", null);
 
-    expect(result).toBe("Thanks for reaching out.\n\n— Alice Agent\nhttps://codewithmosh.com");
+    expect(result).toBe("Thanks for reaching out.\n\n— Alice Agent\nhttp://israrx.in");
   });
 
   it("passes the raw draft as the prompt", async () => {
@@ -63,6 +63,6 @@ describe("polishReply", () => {
 
     const result = await polishReply("thx", "Alice Agent", null);
 
-    expect(result).toBe("Sure thing!\n\n— Alice Agent\nhttps://codewithmosh.com");
+    expect(result).toBe("Sure thing!\n\n— Alice Agent\nhttp://israrx.in");
   });
 });

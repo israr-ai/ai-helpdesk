@@ -3,6 +3,7 @@ import { ReplySenderType, type Ticket } from "../generated/prisma/client";
 import { getAiAgentUser } from "../lib/aiAgentUser";
 import { getKnowledgeBase } from "../lib/knowledgeBase";
 import { boss } from "../lib/queue";
+import { sendTicketReplyEmail } from "../lib/sendEmail";
 import { textToHtml } from "../lib/textToHtml";
 import { attemptAutoResolveTicket } from "../routes/tickets";
 
@@ -16,6 +17,7 @@ interface AutoResolveJobData {
   subject: string;
   body: string;
   fromName: string | null;
+  fromEmail: string;
 }
 
 async function createQueue() {
@@ -40,7 +42,7 @@ export async function startQueue() {
   await createQueue();
 
   await boss.work<AutoResolveJobData>(AUTO_RESOLVE_QUEUE, async ([job]) => {
-    const { ticketId, subject, body, fromName } = job.data;
+    const { ticketId, subject, body, fromName, fromEmail } = job.data;
 
     // The new -> processing claim happens once, at enqueue time (see below) — not here.
     // Doing it here would make a pg-boss retry silently no-op on attempt 2/3 (the ticket
@@ -64,6 +66,8 @@ export async function startQueue() {
 
     const aiAgent = await getAiAgentUser();
 
+    const resolutionHtml = textToHtml(resolution);
+
     await prisma.$transaction([
       prisma.ticketReply.create({
         data: {
@@ -71,7 +75,7 @@ export async function startQueue() {
           authorId: aiAgent.id,
           senderType: ReplySenderType.agent,
           body: resolution,
-          bodyHtml: textToHtml(resolution),
+          bodyHtml: resolutionHtml,
         },
       }),
       prisma.ticket.updateMany({
@@ -79,6 +83,20 @@ export async function startQueue() {
         data: { status: "resolved", resolvedAt: new Date(), resolvedByAi: true },
       }),
     ]);
+
+    try {
+      await sendTicketReplyEmail({
+        to: fromEmail,
+        toName: fromName,
+        subject: `Re: ${subject}`,
+        text: resolution,
+        html: resolutionHtml,
+      });
+    } catch (err) {
+      // Email delivery is best-effort — the ticket is already resolved and the reply
+      // is visible in-app, so a mail-provider hiccup shouldn't fail the job/retry it.
+      console.error("sendTicketReplyEmail failed (auto-resolve)", err);
+    }
   });
 
   // Safety net: a permanently failed job (retries exhausted) must not leave the ticket
@@ -98,7 +116,7 @@ export async function startQueue() {
 // so the caller can reflect the ticket's real, now-current status rather than a stale
 // pre-claim value (it was "new" a moment ago; it's "processing" now).
 export async function enqueueAutoResolveJob(
-  ticket: Pick<Ticket, "id" | "subject" | "body" | "fromName">,
+  ticket: Pick<Ticket, "id" | "subject" | "body" | "fromName" | "fromEmail">,
 ): Promise<boolean> {
   const aiAgent = await getAiAgentUser();
 
@@ -112,6 +130,7 @@ export async function enqueueAutoResolveJob(
     subject: ticket.subject,
     body: ticket.body,
     fromName: ticket.fromName,
+    fromEmail: ticket.fromEmail,
   };
   await boss.send(AUTO_RESOLVE_QUEUE, data);
 

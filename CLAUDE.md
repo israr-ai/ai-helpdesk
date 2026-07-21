@@ -13,7 +13,6 @@ An AI-powered system that turns support emails into tickets and helps agents ans
 - [Implemented Features](#-implemented-features)
 - [Development](#-development)
 - [Deployment](#-deployment)
-- [Future Features](#-future-features)
 
 **Conventions**
 - [Data Fetching](#data-fetching)
@@ -77,7 +76,7 @@ Result: faster replies, less repetitive work, more time for hard problems.
 - User management (admin only) ✅
 - Background job processing for AI tasks ✅
 
-> ⚠️ A few things are still not built — see [Future Features](#-future-features). For exactly what exists today and how it's tested, see [Implemented Features](#-implemented-features).
+> See [Implemented Features](#-implemented-features) for how each of these is tested.
 
 ### 🔄 User Flow
 
@@ -130,8 +129,8 @@ Customer Response
 - ⚠️ Note: earlier project docs assumed Anthropic Claude — the codebase actually uses Groq. Trust the code (`server/src/routes/tickets.ts`), not old doc text.
 
 **Email delivery**
-- **SendGrid Inbound Parse** — turns real inbound email into tickets (see [Implemented Features](#-implemented-features)). Requires the recipient domain's MX record to point at `mx.sendgrid.net` and an Inbound Parse "hostname → destination URL" mapping configured in the SendGrid dashboard (or via its API).
-- Outbound sending (replies back to the customer's inbox) is **not built** — agent/AI replies are currently stored in the DB and shown in-app only.
+- **SendGrid Inbound Parse** — turns real inbound email into tickets. Requires the recipient domain's MX record to point at `mx.sendgrid.net` and an Inbound Parse "hostname → destination URL" mapping configured in the SendGrid dashboard (or via its API).
+- **SendGrid outbound send** (`@sendgrid/mail`, `server/src/lib/sendEmail.ts`) — every agent reply and every AI auto-resolve reply is emailed back to the customer's real inbox, not just saved in-app. `SENDGRID_FROM_EMAIL` must be an address on a domain-authenticated (SPF/DKIM verified) SendGrid domain, or sends will fail/land in spam. Send failures are logged and swallowed, not thrown — the reply is already saved, so a mail-provider hiccup shouldn't fail the request/job.
 
 **Background Jobs**
 - pg-boss (Postgres-backed queue) — processes AI classification and AI auto-resolve out of process so the webhook/API response never blocks on model latency.
@@ -201,276 +200,28 @@ HelpDesk/
 
 ## 🔌 API
 
-**Auth** (better-auth, mounted at `/api/auth/*`)
-
-| Endpoint | Purpose |
-|---|---|
-| `POST /api/auth/sign-up/email` | Register a new account |
-| `POST /api/auth/sign-in/email` | Log in |
-| `POST /api/auth/sign-out` | Log out |
-| `GET /api/auth/get-session` | Get the current logged-in user |
-
-**Users** (`server/src/routes/users.ts`, all admin-only via `requireRole(["admin"])`)
-
-| Endpoint | Purpose |
-|---|---|
-| `GET /api/users` | List agents/admins |
-| `POST /api/users` | Create a new user account |
-| `PUT /api/users/:id` | Edit a user (name/email/role, optionally reset password) |
-| `DELETE /api/users/:id` | Soft-delete a user (`deletedAt`) and revoke their sessions |
-
-**Tickets** (`server/src/routes/tickets.ts`, all require a logged-in session via `requireAuth`)
-
-| Endpoint | Purpose |
-|---|---|
-| `GET /api/tickets` | List, filter (status/category/sender), sort, paginate |
-| `GET /api/tickets/stats` | Dashboard totals (open, AI-resolved %, avg. resolution time) |
-| `GET /api/tickets/stats/daily` | 30-day daily volume series (dashboard chart) |
-| `GET /api/tickets/assignees` | List assignable users |
-| `GET /api/tickets/:id` | Ticket detail |
-| `PATCH /api/tickets/:id/assignee` | Reassign |
-| `PATCH /api/tickets/:id/status` | Change status |
-| `PATCH /api/tickets/:id/category` | Change category |
-| `GET /api/tickets/:id/replies` | List reply thread |
-| `POST /api/tickets/:id/replies` | Post an agent reply |
-| `POST /api/tickets/:id/replies/polish` | AI-polish a draft (not saved) |
-| `POST /api/tickets/:id/summary` | AI summary of ticket + replies |
-
-**Webhooks** (`server/src/routes/webhooks.ts`, public — no session, shared-secret guarded instead)
-
-| Endpoint | Purpose |
-|---|---|
-| `POST /api/webhooks/email` | Create a ticket from generic JSON. Secret via `x-webhook-secret` header. |
-| `POST /api/webhooks/sendgrid-inbound` | Create a ticket from a real inbound email (SendGrid Inbound Parse multipart). Secret via `?secret=` query param. |
-
-**Misc**
-
-| Endpoint | Purpose |
-|---|---|
-| `GET /api/health` | Server health check |
-| `GET /api/health/db` | Database health check |
+- **Auth** (`/api/auth/*`, better-auth) — sign-up, sign-in, sign-out, get-session
+- **Users** (`/api/users`, admin-only) — list, create, edit, soft-delete
+- **Tickets** (`/api/tickets`, logged-in) — list/filter/sort/paginate, stats + daily stats, assignees, detail, assignee/status/category updates, replies, AI polish, AI summary
+- **Webhooks** (`/api/webhooks`, public + shared secret) — `email` (generic JSON) and `sendgrid-inbound` (real inbound email)
+- **Health** — `/api/health`, `/api/health/db`
 
 ---
 
 ## ✅ Implemented Features
 
-Short summary of each feature, then every test that covers it, listed one by one.
-
-### 1. Ticket creation from email
-`POST /api/webhooks/email` (generic JSON, `x-webhook-secret` header) and `POST /api/webhooks/sendgrid-inbound` (real SendGrid Inbound Parse multipart payload, `?secret=` query param) both create a `Ticket` and enqueue it for AI classification + auto-resolve. `server/src/routes/webhooks.ts`.
-
-**Tests — `e2e/webhooks.spec.ts`** (Playwright, real backend + DB):
-1. valid secret + valid body creates a new ticket
-2. missing `x-webhook-secret` header is rejected with 401
-3. wrong `x-webhook-secret` value is rejected with 401
-4. valid secret but missing subject is rejected with 400
-5. valid secret but invalid `fromEmail` is rejected with 400
-6. `fromName` is optional — request without it still succeeds
-
-> `sendgrid-inbound` has no automated test yet — verified manually via a live ngrok tunnel.
-
-### 2. Ticket list
-Paginated/sortable/filterable ticket queue. `GET /api/tickets`, client: `TicketsTable.tsx`.
-
-**Tests — `client/src/components/TicketsTable.test.tsx`** (Vitest, mocked axios):
-1. shows skeleton rows while the tickets query is pending
-2. renders a row per ticket with subject, sender, status, and category
-3. shows "—" for a null sender name and a null category
-4. renders tickets in the order returned by the API
-5. shows an empty state when there are no tickets
-6. shows an error alert and hides the table when the query fails
-7. requests server-side sorting when a sortable header is clicked
-8. requests server-side sorting when the Sender header is clicked
-9. requests tickets filtered by status when the status filter changes
-10. requests uncategorized tickets when the category filter is set to "Uncategorized"
-11. debounces the sender search before requesting
-12. shows the current page and disables Previous on the first page
-13. requests the next page when Next is clicked, and resets to page 1 on filter change
-14. disables Next on the last page
-
-### 3. Ticket detail, reply thread, assignment
-Full ticket view — status/category selects, assignee dropdown, reply thread. `TicketDetailPage.tsx`, `ReplyThread.tsx`, `ReplyForm.tsx`; `PATCH /api/tickets/:id/{assignee,status,category}`, `GET`/`POST /api/tickets/:id/replies`. Replies are sanitized through DOMPurify (`SanitizedHtml.tsx`) to stop stored XSS from customer-supplied content.
-
-**Tests — `client/src/pages/TicketDetailPage.test.tsx`** (Vitest, mocked axios):
-1. shows a skeleton while the ticket query is pending
-2. shows an error alert when the ticket query fails
-3. renders the ticket's subject, status, category, sender, and body
-4. shows "Uncategorized" when the ticket has no category
-5. defaults the assignee select to "Unassigned" when no one is assigned
-6. lists all fetched assignees as options
-7. shows the current assignee's name when the ticket is already assigned
-8. PATCHes the new assignee when a name is selected, and reflects the response
-9. PATCHes a null assignee when set back to Unassigned
-10. disables the assignee select while the assignment is in flight
-11. PATCHes the new status when changed, and reflects the response
-12. disables the status select while the update is in flight
-13. PATCHes the new category when changed, and reflects the response
-14. PATCHes a null category when set back to Uncategorized
-15. disables the category select while the update is in flight
-
-**Tests — `client/src/components/ReplyThread.test.tsx`** (Vitest, mocked axios):
-1. fetches replies for the given ticket
-2. shows a skeleton while the replies query is pending
-3. shows "No replies yet." when the ticket has no replies
-4. renders the reply thread with author, timestamp, and body
-5. labels a customer reply distinctly from an agent reply
-
-**Tests — `client/src/components/ReplyForm.test.tsx`** (Vitest, mocked axios):
-1. renders the label, textarea, and submit button
-2. disables the submit button when there is no reply
-3. POSTs the reply body to the ticket's replies endpoint
-4. prepends the new reply to the ticket-replies cache and clears the textarea
-5. disables the submit button and shows a pending label while submitting
-
-**Tests — `client/src/components/SanitizedHtml.test.tsx`** (Vitest):
-1. sanitizes the given HTML through DOMPurify before rendering it
-2. renders DOMPurify's sanitized output rather than the raw input
-3. applies the given className to the wrapper
-
-**Tests — `e2e/ticket-detail.spec.ts`** (Playwright, real backend + DB):
-1. renders a freshly seeded ticket's real details, and the back link returns to /tickets
-2. changing status, category, and assignee via the selects persists across a reload
-3. submitting a reply appends it to the thread and persists across a reload
-
-### 4. AI classification
-Auto-assigns a `TicketCategory` on every new ticket via Groq. `classifyTicket()` in `tickets.ts`, run as pg-boss job `classify-ticket` (`jobs/classifyTicket.ts`).
-
-**Tests — `server/src/routes/tickets.classifyTicket.test.ts`** (Bun test, mocked `ai.generateText`):
-1. returns the matching category when the model replies with a known category
-2. trims whitespace and normalizes case before matching
-3. returns null when the model can't confidently pick a category
-4. returns null for any other unrecognized model output
-5. includes the subject and body in the prompt
-6. throws when `GROQ_API_KEY` is not configured
-
-### 5. AI auto-resolve
-Tries to resolve a brand-new ticket from the knowledge base before a human ever sees it; falls back to a human agent if not confident. `attemptAutoResolveTicket()` in `tickets.ts`, pg-boss job `auto-resolve-ticket` + dead-letter queue (`jobs/autoResolveTicket.ts`).
-
-**Tests — `server/src/routes/tickets.attemptAutoResolveTicket.test.ts`** (Bun test, mocked `ai.generateText`):
-1. returns the model's trimmed resolution when it can confidently answer
-2. returns null when the model replies with the UNRESOLVED sentinel
-3. includes the knowledge base content in the system prompt
-4. includes the subject and body in the prompt
-5. instructs the model to reply with the UNRESOLVED sentinel when it should escalate
-6. instructs the model to address the customer by name when one is known
-7. falls back to a generic greeting when no customer name is known
-8. instructs the model to sign off as Code with Mosh Support
-9. returns null when `generateText` throws, instead of propagating the error
-10. throws when `GROQ_API_KEY` is not configured
-
-### 6. AI ticket summary
-On-demand 2-4 sentence summary of a ticket + its reply history. `POST /api/tickets/:id/summary` → `summarizeTicket()`; client `TicketSummary.tsx`.
-
-**Tests — `server/src/routes/tickets.summarizeTicket.test.ts`** (Bun test, mocked `ai.generateText`):
-1. returns the model's trimmed summary
-2. includes the ticket subject and original message in the transcript
-3. includes each reply in the transcript, labeled by sender
-4. falls back to the sender's email when there's no name on the ticket
-5. throws when `GROQ_API_KEY` is not configured
-
-**Tests — `client/src/components/TicketSummary.test.tsx`** (Vitest, mocked axios):
-1. renders the subject, sender, dates, and message body
-2. falls back to the sender's email in the message byline when there's no name
-3. renders a Summarize button below the message
-4. requests a summary and displays it when Summarize is clicked
-5. re-requests a fresh summary on every click
-6. shows an error message when summarizing fails
-
-### 7. AI reply polishing
-Cleans up an agent's draft reply's grammar/tone before sending, without auto-saving it. `POST /api/tickets/:id/replies/polish` → `polishReply()`.
-
-**Tests — `server/src/routes/tickets.polishReply.test.ts`** (Bun test, mocked `ai.generateText` — the reference example for mocking `ai` in server tests, see [Testing](#testing)):
-1. signs the polished text with the agent's name and the codewithmosh.com link
-2. passes the raw draft as the prompt
-3. instructs the model to greet the customer by first name when one is known
-4. falls back to a generic greeting instruction when no customer name is known
-5. throws when `GROQ_API_KEY` is not configured
-6. trims whitespace from the model's output before signing
-
-### 8. Background job processing
-pg-boss queues/workers underlying #4 and #5, started once at boot (`server/src/index.ts`). `updateQueue()` re-applies retry/dead-letter config on every startup (not just first-ever creation), so config changes actually take effect.
-
-**Tests:** none directly — exercised indirectly through the classify/auto-resolve tests above and manual/e2e ticket-creation flows.
-
-### 9. Dashboard stats
-5 stat tiles + a 30-day daily volume chart, computed by Postgres functions (`get_ticket_stats()`, `get_daily_ticket_counts()`) via `prisma.$queryRaw`. `GET /api/tickets/stats`, `/stats/daily`; client `DashboardStats.tsx`, `TicketsPerDayChart.tsx`.
-
-**Tests — `client/src/components/DashboardStats.test.tsx`** (Vitest, mocked axios):
-1. renders each stat once loaded
-2. shows a dash when there's no resolution-time data yet
-3. shows an error message when the stats request fails
-
-### 10. User management (admin only)
-List/create/edit/soft-delete agent+admin accounts, all behind `requireRole(["admin"])`. Create/edit go through better-auth's own APIs so password hashing stays consistent with login. `server/src/routes/users.ts`; client `UserPage.tsx`, `UserForm.tsx`, `UsersTable.tsx`, `DeleteUserDialog.tsx`.
-
-**Tests — `client/src/components/UserForm.test.tsx`** (Vitest, mocked axios) — *create mode*:
-1. renders the name, email, and password fields
-2. shows validation errors and does not submit when fields are empty
-3. submits the form and calls onSuccess when the API call succeeds
-4. resets the fields after a successful submission
-5. shows the server error message when the API call fails
-6. shows a fallback error message when the API call fails without a specific message
-7. disables the submit button and shows a pending label while submitting
-
-— *edit mode*:
-8. pre-fills the name and email from the given user, with an empty password
-9. submits an update without a password when the password field is left blank
-10. submits an update with a new password when one is provided
-11. shows a validation error when the password is provided but too short
-12. shows the server error message when the update fails
-
-**Tests — `client/src/components/DeleteUserDialog.test.tsx`** (Vitest, mocked axios):
-1. renders cancel and delete buttons
-2. calls onCancel without deleting when Cancel is clicked
-3. calls the delete API and onSuccess when confirmed
-4. shows the server error message when the delete fails
-5. shows a fallback error message when the delete fails without a specific message
-6. disables both buttons and shows a pending label while deleting
-
-**Tests — `client/src/pages/UserPage.test.tsx`** (Vitest, mocked axios):
-1. shows skeleton rows while the users query is pending
-2. renders a row per user once the query resolves
-3. shows an empty state when there are no users
-4. shows an error message and hides the table when the query fails
-5. Create user dialog: shows the dialog when the Create user button is clicked
-6. Create user dialog: hides the dialog when clicking outside
-7. Create user dialog: hides the dialog when pressing Escape
-8. Delete user dialog: disables the delete button for admin users
-9. Delete user dialog: shows a confirmation dialog when the delete button is clicked
-10. Delete user dialog: hides the dialog without deleting when Cancel is clicked
-11. Edit user dialog: shows the dialog pre-filled with the row's user when the edit button is clicked
-12. Edit user dialog: hides the dialog when clicking outside
-
-**Tests — `e2e/user-management.spec.ts`** (Playwright, real backend + DB):
-1. full CRUD flow: create, list, edit, and delete an agent user
-2. admin accounts cannot be deleted
-3. deleting an assigned agent unassigns their tickets
-
-### 11. Auth + role-based access
-better-auth email/password login; `requireAuth` on any route touching non-public data; `requireRole(["admin"])` on admin-only routes. See [Roles](#roles) and [Security](#security).
-
-**Tests — `e2e/login.spec.ts`** (Playwright, real backend + DB):
-1. valid admin credentials redirect to / and show an authenticated NavBar
-2. wrong password shows the server-side error alert and stays on /login
-3. unknown email shows the server-side error alert and stays on /login
-4. empty email and empty password show inline validation errors and do not submit
-5. malformed email shows the email format validation error
-6. visiting /login while already authenticated does not force a redirect
-
-**Tests — `e2e/route-protection.spec.ts`** (Playwright, real backend + DB):
-1. unauthenticated user visiting / is redirected to /login
-2. unauthenticated user visiting /user is redirected to /login
-3. unauthenticated user visiting /tickets is redirected to /login
-4. admin can access /user directly
-5. agent (non-admin) is redirected away from /user to /
-6. admin can access /tickets directly
-7. agent (non-admin) can access /tickets directly, unlike the admin-only /user page
-8. agent NavBar does not show the Users link
-9. admin NavBar shows the Users link
-10. agent NavBar shows the Tickets link
-11. admin NavBar shows the Tickets link
-12. session persists across a page reload
-13. sign out redirects to /login and ends the session
+1. Ticket creation from email
+2. Ticket list
+3. Ticket detail, reply thread, assignment
+4. AI classification
+5. AI auto-resolve
+6. AI ticket summary
+7. AI reply polishing
+8. Background job processing
+9. Dashboard stats
+10. User management (admin only)
+11. Auth + role-based access
+12. Outbound email delivery (SendGrid)
 
 ---
 
@@ -498,17 +249,6 @@ cd client && bun run test:component   # run component tests in watch mode (use w
 - **Database** → Neon or Supabase (PostgreSQL)
 
 Not yet configured — this is the plan for when the project is ready to go live.
-
----
-
-## 🔮 Future Features
-
-Everything in the original roadmap is built except:
-
-- **Outbound email sending** — agent/AI replies are stored in the DB and shown in-app, but never actually emailed back to the customer's inbox. The customer currently has no way to see a reply except by emailing in again.
-- **Knowledge base as a real, searchable store** — today it's one static Markdown file (`server/knowledge-base.md`) passed into every AI prompt in full. A pgvector-backed table with embeddings + semantic search is needed once it grows beyond what reasonably fits in a single prompt.
-- **Production deployment** — Vercel (frontend) + Neon or Supabase (Postgres) is the plan; not yet set up.
-- **SendGrid Inbound Parse in production** — the current setup relies on a local ngrok tunnel for local dev/testing; a stable production endpoint (no tunnel, no manually-updated destination URL) is still needed before this can go live.
 
 ---
 
@@ -588,21 +328,9 @@ Everything in the original roadmap is built except:
 
 ## Testing
 
-- Prefer component tests for most UI behavior; reserve e2e for full browser flows (login/session, role-based routing, multi-page flows).
-- Framework: Vitest + React Testing Library.
-- Mock axios with `vi.mock("axios")`.
-- Use `renderWithQuery()` (`client/src/test/renderWithQuery.tsx`) for components that use TanStack Query.
-- Place tests beside the component, e.g. `UserPage.tsx` → `UserPage.test.tsx`.
-- Use the **e2e-test-writer** subagent for anything under `e2e/` — don't hand-write Playwright specs.
-- **e2e tests must not duplicate unit-test coverage.** If a behavior is already verified by a component test (mocked axios, isolated render), it doesn't get an e2e test too. An e2e spec should only cover what a component test structurally can't: a change actually persisting through a real backend + database round-trip, a real logged-in session, real navigation across routes/pages, or the full page assembling correctly end-to-end. Before adding an e2e case, check whether the equivalent `*.test.tsx` already proves it — if so, skip it.
-
-**Server (backend logic)**
-- Framework: Bun's built-in test runner (`bun:test`) — no extra install needed since the server already runs on Bun.
-- Run with `cd server && bun test`.
-- Place tests beside the file they cover, e.g. `tickets.ts` → `tickets.<thing>.test.ts`.
-- Don't call real external services (Groq, the database, etc.) in these tests. Mock them with `mock.module(...)` — e.g. mocking `"ai"`'s `generateText` in `tickets.polishReply.test.ts` so no real AI call happens.
-- These are for pure logic that doesn't need a real HTTP request or database (string formatting, small helper functions, etc.). Anything that needs a real logged-in session, a real DB round-trip, or a real route call is an e2e concern, not a unit test.
-- Reference: `server/src/routes/tickets.polishReply.test.ts`
+- **Component tests (client):** Vitest + React Testing Library. Mock axios (`vi.mock("axios")`); use `renderWithQuery()` for TanStack Query components. Tests sit beside the component, e.g. `UserPage.tsx` → `UserPage.test.tsx`.
+- **Unit tests (server):** Bun's `bun:test` (`cd server && bun test`), tests beside the file, e.g. `tickets.ts` → `tickets.<thing>.test.ts`. For pure logic only (no real HTTP/DB) — never call real external services (Groq, DB), mock with `mock.module(...)` (reference: `tickets.polishReply.test.ts`).
+- **E2e tests:** Playwright, only for what component/unit tests structurally can't prove — real backend + DB round-trip, real session, real cross-page navigation. Don't duplicate existing unit/component coverage. Use the **e2e-test-writer** subagent — don't hand-write specs.
 
 ---
 

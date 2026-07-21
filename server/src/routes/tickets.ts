@@ -15,6 +15,7 @@ import { prisma } from "../db";
 import { Prisma, ReplySenderType, TicketCategory } from "../generated/prisma/client";
 import { parseTicketId } from "../lib/parseTicketId";
 import { requireTicketExists } from "../lib/requireTicketExists";
+import { sendTicketReplyEmail } from "../lib/sendEmail";
 import { textToHtml } from "../lib/textToHtml";
 import { validateBody } from "../lib/validateBody";
 import { requireAuth } from "../middleware/requireAuth";
@@ -44,7 +45,7 @@ export async function polishReply(
     prompt: body,
   });
 
-  return `${text.trim()}\n\n— ${agentName}\nhttps://codewithmosh.com`;
+  return `${text.trim()}\n\n— ${agentName}\nhttp://israrx.in`;
 }
 
 interface SummarizableReply {
@@ -391,7 +392,14 @@ ticketsRouter.post<{ id: string }>("/:id/replies", requireAuth, async (req, res)
   const id = parseTicketId(req.params.id, res);
   if (!id) return;
 
-  if (!(await requireTicketExists(id, res))) return;
+  const ticket = await prisma.ticket.findUnique({
+    where: { id },
+    select: { subject: true, fromEmail: true, fromName: true },
+  });
+  if (!ticket) {
+    res.status(404).json({ error: "Ticket not found" });
+    return;
+  }
 
   const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
   if (!session) {
@@ -409,6 +417,20 @@ ticketsRouter.post<{ id: string }>("/:id/replies", requireAuth, async (req, res)
     },
     select: TICKET_REPLY_SELECT,
   });
+
+  try {
+    await sendTicketReplyEmail({
+      to: ticket.fromEmail,
+      toName: ticket.fromName,
+      subject: `Re: ${ticket.subject}`,
+      text: data.body,
+      html: reply.bodyHtml,
+    });
+  } catch (err) {
+    // Email delivery is best-effort — the reply is already saved and visible in-app,
+    // so a mail-provider hiccup shouldn't fail a request that otherwise succeeded.
+    console.error("sendTicketReplyEmail failed", err);
+  }
 
   res.status(201).json({ reply });
 });

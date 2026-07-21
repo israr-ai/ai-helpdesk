@@ -1,0 +1,109 @@
+POST /api/webhooks/sendgrid-inbound?secret=dev-local-webhook-secret HTTP/1.1
+Host: swinging-skydiver-earmuff.ngrok-free.dev
+User-Agent: Sendlib/1.0
+Content-Length: 6413
+Accept-Encoding: gzip
+Content-Type: multipart/form-data; boundary=xYzZY
+X-Forwarded-For: 159.26.146.36
+X-Forwarded-Host: swinging-skydiver-earmuff.ngrok-free.dev
+X-Forwarded-Proto: https
+
+--xYzZY
+Content-Disposition: form-data; name="dkim"
+
+{@gmail.com : pass}
+--xYzZY
+Content-Disposition: form-data; name="SPF"
+
+pass
+--xYzZY
+Content-Disposition: form-data; name="to"
+
+support@israrx.in
+--xYzZY
+Content-Disposition: form-data; name="subject"
+
+Hello sir
+--xYzZY
+Content-Disposition: form-data; name="attachments"
+
+0
+--xYzZY
+Content-Disposition: form-data; name="sender_ip"
+
+209.85.218.45
+--xYzZY
+Content-Disposition: form-data; name="spam_score"
+
+2.2
+--xYzZY
+Content-Disposition: form-data; name="spam_report"
+
+Spam detection software, running on the system "parsley-spamassassin-b56b6b454-jqcms",
+has NOT identified this incoming email as spam.  The original
+message has been attached to this so you can view it or label
+similar future email.  If you have any questions, see
+the administrator of that system for details.
+
+Content preview:  
+
+Content analysis details:   (2.2 points, 5.0 required)
+
+ pts rule name              description
+---- ---------------------- --------------------------------------------------
+ 0.0 RCVD_IN_ZEN_BLOCKED_OPENDNS RBL: ADMINISTRATOR NOTICE: The query
+ 0.0 RCVD_IN_DNSWL_BLOCKED  RBL: ADMINISTRATOR NOTICE: The query to
+ 0.0 FREEMAIL_FROM          Sender email is commonly abused enduser mail
+ 0.0 HTML_MESSAGE           BODY: HTML included in message
+ 0.1 DKIM_SIGNED            Message has a DKIM or DK signature, not necessarily
+-0.1 DKIM_VALID             Message has at least one valid DKIM or DK signature
+-0.1 DKIM_VALID_AU          Message has a valid DKIM or DK signature from
+ 0.0 RCVD_IN_MSPIKE_H3      RBL: Good reputation (+3)
+ 0.0 RCVD_IN_MSPIKE_WL      Mailspike good senders
+ 2.3 EMPTY_MESSAGE          Message appears to have no textual parts
+
+--xYzZY
+Content-Disposition: form-data; name="from"
+
+Moisrar shekh <israrshekh.code22@gmail.com>
+--xYzZY
+Content-Disposition: form-data; name="envelope"
+
+{"to":["support@israrx.in"],"from":"israrshekh.code22@gmail.com"}
+--xYzZY
+Content-Disposition: form-data; name="text"
+
+
+
+--xYzZY
+Content-Disposition: form-data; name="html"
+
+<div dir="ltr"><br></div>
+
+--xYzZY
+Content-Disposition: form-data; name="headers"
+
+ARC-Authentication-Results: i=1; mx.google.com; arc=none
+ARC-Message-Signature: i=1; a=rsa-sha256; c=relaxed/relaxed; d=google.com; s=arc-20260327;        h=to:subject:message-id:date:from:mime-version:dkim-signature;        bh=DU34QE6YZ2JJXKlUlOvlbLx2xoEqY9egwzE3/kmCA/Y=;        fh=3W6/1vadimCmILPVdZKmEmF+aMmCGr7nnvB4m84a/SY=;        b=eGQVseGf2b61NTca6xoRo9u3XNcNxF/W/oojpvdplmbD5ikVmZog9xnK7K/aESiSbQ         PRirhPGYIdGC4DzMCXcEi28Cvw3s4aQs6EUvRdtM2h45SUjdYRjpE7Ly0avEH9iFvpkN         3qYd6NI4104uVLr/bhVDXdHtzpctxdxu/VybIysuL3lql3LwcbRFqUAmDvk9SI0VrNFi         0nc/xVfF+5jrPiFju5dhO7q8XXDG5Ef3BgYyy8/WzEkotXqtUl3IosBki4Qbc5V0gA2t         fD+zC8lLJsjTIaIp3KFN2Pc8/fvM2ZiWGBeeaCZEUuSEGhbpTmRcty+aq+LO1j8OYmbJ         hmMQ==;        darn=israrx.in
+ARC-Seal: i=1; a=rsa-sha256; t=1784654414; cv=none;        d=google.com; s=arc-20260327;        b=ZX/tE0O38BRi1Rxi6yiiBO3sl6yiMT7ADpJnldXje16rK5iWBtzTgqtLsbR1ck/U54         7/axrK2hmko1UoAtr4P4TNWYFqZgmEF/pZSH0kfwOZz63MHWEhDrJzjScgN9y/Fn+zmL         w+ch2Hq02cvRG8I7yb3EgzFrevX01f2zaQQURAf9nAZQHElKV0dAZY4LPJLtFVpykc20         zjYMWOyIgOkyDTgdnD8uipOm21KYwOMtqkdzsCsCOuLn7K8bgrDWjKesskBLP6LBWPwz         0JcywLQiLcD1x4jMgMfEir5pKu557PdsIR7Bld7svHzivOum0pYFS+LsSOmryFND5z2M         Zgqg==
+Content-Type: multipart/alternative; boundary="0000000000005d93e40657223c33"
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed;        d=gmail.com; s=20251104; t=1784654414; x=1785259214; darn=israrx.in;        h=content-type:to:subject:message-id:date:from:mime-version:from:to         :cc:subject:date:message-id:reply-to:content-type;        bh=DU34QE6YZ2JJXKlUlOvlbLx2xoEqY9egwzE3/kmCA/Y=;        b=HDQ92gckU1P6am0kp3swXLVNVdsfqcxeY9fn7Pa3jpLblN9uOQ2dTq85oybt8Jx3YT         0JReYnj1Sb6X5X6r5DpOlND7FuoHhWfnH1O3m+JtjE74/TlXSM5viXQtMpM4I5GIoKR3         VV5mhPQuSj67Jc25GDf1rrFXPiQF/ECSZhTAg/jcGH7v7QaTvhQxtAtRPH3YXxZoXh/V         MhZTYjAeNIbJ3G+cyVfTFdj+aMau6ecS0SFn95ZR7i/sAzQXwQOuT8NQ1abKhMATZ4Ym         nHH/uVkSMOZSfr22VXt9fDa0hw45ZRN1Hug/eUaPzqivCZomO79Lg2mZfOixxpxzu7J+         Pw9Q==
+Date: Tue, 21 Jul 2026 22:50:00 +0530
+From: Moisrar shekh <israrshekh.code22@gmail.com>
+MIME-Version: 1.0
+Message-ID: <CA+AksE7iyV_sQ_1+37xbDcV6xW+qD0zRXwsJxrz3Ng7mJEmfVw@mail.gmail.com>
+Received: from mail-ej1-f45.google.com (mxd [209.85.218.45]) by mx.sendgrid.net with ESMTP id 7hJdPPziR5ysGtUJZ7BMSg for <support@israrx.in>; Tue, 21 Jul 2026 17:20:14.860 +0000 (UTC)
+Received: by mail-ej1-f45.google.com with SMTP id a640c23a62f3a-c167bda216fso1060316566b.2        for <support@israrx.in>; Tue, 21 Jul 2026 10:20:14 -0700 (PDT)
+Subject: Hello sir
+To: support@israrx.in
+X-Gm-Features: AUfX_mwAveYJsMPswAkzH4FS_itiVIvhUMbhXGJw3Ttn-nmLSqVowI1tFmHTUuM
+X-Gm-Gg: AR+sD11yVmGBpnGyAa8toEgAnX6d2KLOdrvA19o1muGs2m0CPsWrLtjVKyVMF6ttuPU	XGgxOj7/LPH9851Z0tph3TI1+fSfZGu1C8d2srg01kMp4Q7FvPu5bvezTmRJSZ+wCNU1j5Zgd0U	6N25nmYZ/CGUn+f1hHgatQLHV9E5O+0xQGtBhGRIxZbEXcJ9yEmIAmi4BadmkiKe0MDKWj+Ux4Y	OwBLy/DiU47OKlStLXOmTc4chX3UztXtxx9TF8dZTDGQdmOyYEXCMjI1fd2JxTTASILELObDg==
+X-Gm-Message-State: AOJu0YyRCsHrj2wPUCTNJ5jRd6HGTDtynP34PtGSDoZJAOXmyWnvNAzf	NHGYNp+LDWxhRwlDTzDa7hj5Q8ux1/t7EngYcpkLdcHKi4r1AuR23znXHaaVicDw/omsNQ5nYGK	I0Vg/sz5UHXMQGAl8ngU48GIrqBlXYbizu3/4
+X-Google-DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed;        d=1e100.net; s=20251104; t=1784654414; x=1785259214;        h=content-type:to:subject:message-id:date:from:mime-version:x-gm-gg         :x-gm-message-state:from:to:cc:subject:date:message-id:reply-to         :content-type;        bh=DU34QE6YZ2JJXKlUlOvlbLx2xoEqY9egwzE3/kmCA/Y=;        b=P2lgFoWBpwzhTKHSKCDSCa5nbAHHyoBKC9Tzhz/Wd8fiKgTr3uRfLM2uRjj4Gsn3cW         Ziby6nunNgC9gJ53TdSScpDpRiEE3SpPSOzNQewjSR6/GqKcBnedRV3u3j7F5A1Lrx9Y         mSNczwETKhNe5XJ7C6/RfMYkTvWJh8je+qCZ3Le+sSO7uIbR1YtdVSeX3dlNjCp6fr6G         AfSVFZgoFkeuxvnz75dCuaTcurgAnz6xXfGzQOu6fT6/o4Pi+XT8G0QDS3x7UnCZb2eb         Tda/YRgNkSWXrYNXCFyb1iJdIbAtRgVGbyQ+EHWcWms4O9AHmTFLI/C3E0ciMjmEuOAY         hfUQ==
+X-Received: by 2002:a17:907:c012:b0:c16:a136:e66d with SMTP id a640c23a62f3a-c16b4a3d915mr753016466b.64.1784654413533; Tue, 21 Jul 2026 10:20:13 -0700 (PDT)
+
+--xYzZY
+Content-Disposition: form-data; name="charsets"
+
+{"to":"UTF-8","from":"UTF-8","subject":"UTF-8","text":"utf-8","html":"utf-8"}
+--xYzZY--

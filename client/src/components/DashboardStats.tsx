@@ -13,6 +13,9 @@ interface TicketStats {
 }
 
 function formatDuration(ms: number): string {
+  const totalSeconds = Math.round(ms / 1000);
+  if (totalSeconds < 60) return `${totalSeconds}s`;
+
   const totalMinutes = Math.round(ms / 60_000);
   if (totalMinutes < 60) return `${totalMinutes}m`;
 

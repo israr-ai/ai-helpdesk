@@ -1,7 +1,7 @@
 import { prisma } from "../src/db";
 import { TicketCategory, TicketStatus } from "../src/generated/prisma/client";
 
-const TICKET_COUNT = 100;
+const TICKET_COUNT = 120;
 
 const FIRST_NAMES = [
   "Olivia", "Liam", "Emma", "Noah", "Ava", "Ethan", "Sophia", "Mason",
@@ -149,6 +149,14 @@ function buildTicket() {
 }
 
 async function main() {
+  // Unguarded createMany here would add another TICKET_COUNT tickets on every re-run
+  // instead of seeding once — that's how the dev DB ended up with 1000+ tickets.
+  const existingCount = await prisma.ticket.count();
+  if (existingCount > 0) {
+    console.log(`${existingCount} tickets already exist, skipping.`);
+    return;
+  }
+
   const tickets = Array.from({ length: TICKET_COUNT }, buildTicket);
 
   const { count } = await prisma.ticket.createMany({ data: tickets });

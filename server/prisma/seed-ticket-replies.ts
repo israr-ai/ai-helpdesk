@@ -113,6 +113,14 @@ async function main() {
     );
   }
 
+  const existingReplyCount = await prisma.ticketReply.count({ where: { ticketId: ticket.id } });
+  if (existingReplyCount > 0) {
+    console.log(
+      `Ticket "${ticket.subject}" (${ticket.id}) already has ${existingReplyCount} replies — skipping to avoid duplicates.`,
+    );
+    return;
+  }
+
   const author = await prisma.user.findFirst({
     where: { deletedAt: null },
     orderBy: { createdAt: "asc" },

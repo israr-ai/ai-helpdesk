@@ -11,6 +11,7 @@
     "db:generate": "bunx --bun prisma generate",
     "db:studio": "bunx --bun prisma studio",
     "db:seed": "bun prisma/seed.ts",
+    "db:seed:ai-agent": "bun prisma/seed-ai-agent.ts",
     "db:seed:tickets": "bun prisma/seed-tickets.ts",
     "db:seed:ticket-replies": "bun prisma/seed-ticket-replies.ts",
     "db:seed:hiro-replies": "bun prisma/seed-hiro-replies.ts",

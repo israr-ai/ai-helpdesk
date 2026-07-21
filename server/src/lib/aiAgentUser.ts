@@ -12,12 +12,12 @@ export async function getAiAgentUser() {
     where: { email: AI_AGENT_EMAIL },
     create: {
       id: randomUUID(),
-      name: "AI Assistant",
+      name: "AI",
       email: AI_AGENT_EMAIL,
       emailVerified: true,
       role: Role.agent,
     },
-    update: {},
+    update: { name: "AI" },
     select: { id: true },
   });
 }

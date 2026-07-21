@@ -53,7 +53,12 @@ export async function startQueue() {
     const resolution = await attemptAutoResolveTicket(subject, body, getKnowledgeBase(), customerFirstName);
 
     if (!resolution) {
-      await prisma.ticket.updateMany({ where: { id: ticketId, status: "processing" }, data: { status: "open" } });
+      // Couldn't confidently resolve it — hand it back to a human instead of leaving it
+      // assigned to the AI agent.
+      await prisma.ticket.updateMany({
+        where: { id: ticketId, status: "processing" },
+        data: { status: "open", assignedToId: null },
+      });
       return;
     }
 
@@ -69,7 +74,10 @@ export async function startQueue() {
           bodyHtml: textToHtml(resolution),
         },
       }),
-      prisma.ticket.updateMany({ where: { id: ticketId, status: "processing" }, data: { status: "resolved" } }),
+      prisma.ticket.updateMany({
+        where: { id: ticketId, status: "processing" },
+        data: { status: "resolved", resolvedAt: new Date(), resolvedByAi: true },
+      }),
     ]);
   });
 
@@ -77,7 +85,10 @@ export async function startQueue() {
   // stuck on "processing" with nobody, human or AI, ever looking at it again.
   await boss.work<AutoResolveJobData>(AUTO_RESOLVE_DEAD_LETTER_QUEUE, async ([job]) => {
     const { ticketId } = job.data;
-    await prisma.ticket.updateMany({ where: { id: ticketId, status: "processing" }, data: { status: "open" } });
+    await prisma.ticket.updateMany({
+      where: { id: ticketId, status: "processing" },
+      data: { status: "open", assignedToId: null },
+    });
   });
 }
 
@@ -89,9 +100,11 @@ export async function startQueue() {
 export async function enqueueAutoResolveJob(
   ticket: Pick<Ticket, "id" | "subject" | "body" | "fromName">,
 ): Promise<boolean> {
+  const aiAgent = await getAiAgentUser();
+
   const claimed = await prisma.ticket.updateMany({
     where: { id: ticket.id, status: "new" },
-    data: { status: "processing" },
+    data: { status: "processing", assignedToId: aiAgent.id },
   });
 
   const data: AutoResolveJobData = {

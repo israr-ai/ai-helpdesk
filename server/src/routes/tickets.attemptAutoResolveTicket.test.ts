@@ -77,6 +77,16 @@ describe("attemptAutoResolveTicket", () => {
     expect(call.system).toContain('Code with Mosh Support');
   });
 
+  it("returns null when generateText throws, instead of propagating the error", async () => {
+    generateTextMock.mockImplementationOnce(async () => {
+      throw new Error("rate limited");
+    });
+
+    const result = await attemptAutoResolveTicket("Refund", "I want a refund", knowledgeBase, "Jane");
+
+    expect(result).toBeNull();
+  });
+
   it("throws when GROQ_API_KEY is not configured", async () => {
     const original = process.env.GROQ_API_KEY;
     delete process.env.GROQ_API_KEY;

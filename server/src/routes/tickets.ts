@@ -140,24 +140,32 @@ export async function attemptAutoResolveTicket(
 
   const groq = createGroq({ apiKey: process.env.GROQ_API_KEY });
 
-  const { text } = await generateText({
-    model: groq("openai/gpt-oss-20b"),
-    system:
-      "You are a customer support assistant that auto-resolves incoming support tickets using ONLY the " +
-      "knowledge base below. Never invent policy, steps, or facts that aren't in it.\n\n" +
-      `${knowledgeBase}\n\n` +
-      "If the knowledge base clearly and fully answers the customer's message, reply with only the finished, " +
-      "customer-facing resolution message, ready to send as-is: no preamble or quotes. Use a professional, " +
-      "customer-friendly tone and format it properly for an email — short paragraphs or a numbered/bulleted " +
-      "list where that aids clarity. " +
-      (customerName
-        ? `Open by addressing the customer by name: ${customerName}. `
-        : "Open with a friendly greeting. ") +
-      'Close on its own line with the sign-off "Code with Mosh Support" (no agent name). ' +
-      "Otherwise — including any case covered by the knowledge base's own Escalation Rules section, or if " +
-      `you're not confident — reply with exactly the single word ${UNRESOLVED_SENTINEL} and nothing else.`,
-    prompt: `Subject: ${subject}\n\n${body}`,
-  });
+  let text: string;
+  try {
+    ({ text } = await generateText({
+      model: groq("openai/gpt-oss-20b"),
+      system:
+        "You are a customer support assistant that auto-resolves incoming support tickets using ONLY the " +
+        "knowledge base below. Never invent policy, steps, or facts that aren't in it.\n\n" +
+        `${knowledgeBase}\n\n` +
+        "If the knowledge base clearly and fully answers the customer's message, reply with only the finished, " +
+        "customer-facing resolution message, ready to send as-is: no preamble or quotes. Use a professional, " +
+        "customer-friendly tone and format it properly for an email — short paragraphs or a numbered/bulleted " +
+        "list where that aids clarity. " +
+        (customerName
+          ? `Open by addressing the customer by name: ${customerName}. `
+          : "Open with a friendly greeting. ") +
+        'Close on its own line with the sign-off "Code with Mosh Support" (no agent name). ' +
+        "Otherwise — including any case covered by the knowledge base's own Escalation Rules section, or if " +
+        `you're not confident — reply with exactly the single word ${UNRESOLVED_SENTINEL} and nothing else.`,
+      prompt: `Subject: ${subject}\n\n${body}`,
+    }));
+  } catch (err) {
+    // Treated the same as "can't confidently resolve" — the caller opens the ticket for a
+    // human agent instead of relying on pg-boss's retry/dead-letter path for this failure.
+    console.error("attemptAutoResolveTicket: generateText failed", err);
+    return null;
+  }
 
   const trimmed = text.trim();
   return trimmed === UNRESOLVED_SENTINEL ? null : trimmed;
@@ -232,6 +240,40 @@ ticketsRouter.get("/", requireAuth, async (req, res) => {
   res.json({ tickets, total });
 });
 
+type TicketStatsRow = {
+  total_tickets: number;
+  open_tickets: number;
+  resolved_by_ai_count: number;
+  resolved_by_ai_percentage: number;
+  average_resolution_time_ms: number | null;
+};
+
+ticketsRouter.get("/stats", requireAuth, async (_req, res) => {
+  // Aggregation lives in the get_ticket_stats() DB function (see the
+  // add_ticket_stats_functions migration) rather than here, so it stays in one
+  // place no matter what ends up querying it.
+  const [stats] = await prisma.$queryRaw<TicketStatsRow[]>`SELECT * FROM get_ticket_stats()`;
+
+  res.json({
+    totalTickets: stats.total_tickets,
+    openTickets: stats.open_tickets,
+    resolvedByAiCount: stats.resolved_by_ai_count,
+    resolvedByAiPercentage: stats.resolved_by_ai_percentage,
+    averageResolutionTimeMs: stats.average_resolution_time_ms,
+  });
+});
+
+ticketsRouter.get("/stats/daily", requireAuth, async (_req, res) => {
+  // See get_daily_ticket_counts() (add_ticket_stats_functions migration) — it fills in
+  // every day of the trailing 30-day window so a day with zero tickets still gets a
+  // zero row instead of a gap in the x-axis.
+  const rows = await prisma.$queryRaw<{ day: Date; count: number }[]>`SELECT * FROM get_daily_ticket_counts()`;
+
+  res.json({
+    days: rows.map((row) => ({ date: row.day.toISOString().slice(0, 10), count: Number(row.count) })),
+  });
+});
+
 ticketsRouter.get<{ id: string }>("/:id", requireAuth, async (req, res) => {
   const id = parseTicketId(req.params.id, res);
   if (!id) return;
@@ -285,11 +327,26 @@ ticketsRouter.patch<{ id: string }>("/:id/status", requireAuth, async (req, res)
   const id = parseTicketId(req.params.id, res);
   if (!id) return;
 
-  if (!(await requireTicketExists(id, res))) return;
+  const existing = await prisma.ticket.findUnique({ where: { id }, select: { resolvedAt: true } });
+  if (!existing) {
+    res.status(404).json({ error: "Ticket not found" });
+    return;
+  }
+
+  const isResolved = data.status === "resolved" || data.status === "closed";
 
   const ticket = await prisma.ticket.update({
     where: { id },
-    data: { status: data.status },
+    data: {
+      status: data.status,
+      // A manual status change is a human decision, not the AI auto-resolve job, so it
+      // always clears AI attribution. resolvedAt is preserved across resolved -> closed
+      // (so "average resolution time" isn't inflated by however long a ticket sat resolved
+      // before being closed) but stamped fresh the first time it reaches either state, and
+      // cleared entirely if the ticket is reopened.
+      resolvedByAi: false,
+      resolvedAt: isResolved ? (existing.resolvedAt ?? new Date()) : null,
+    },
     select: TICKET_DETAIL_SELECT,
   });
 

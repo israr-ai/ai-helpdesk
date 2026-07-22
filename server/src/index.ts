@@ -1,5 +1,9 @@
+// Must be imported first, before any other module, so Sentry can instrument them.
+import "./sentry";
+
 import express from "express";
 import { toNodeHandler } from "better-auth/node";
+import * as Sentry from "@sentry/node";
 import { auth } from "./auth";
 import { prisma } from "./db";
 import { startQueue as startAutoResolveQueue } from "./jobs/autoResolveTicket";
@@ -10,8 +14,12 @@ import { ticketsRouter } from "./routes/tickets";
 import { usersRouter } from "./routes/users";
 import { webhooksRouter } from "./routes/webhooks";
 
+
+
 const app = express();
 const port = process.env.PORT ?? 3001;
+
+
 
 app.all("/api/auth/*splat", toNodeHandler(auth));
 
@@ -35,9 +43,15 @@ app.get("/api/health/db", async (_req, res) => {
   }
 });
 
+// Must be registered after all routes, but before errorHandler.
+Sentry.setupExpressErrorHandler(app);
+
 app.use(errorHandler);
 
-boss.on("error", (err) => console.error("pg-boss error:", err));
+boss.on("error", (err) => {
+  console.error("pg-boss error:", err);
+  Sentry.captureException(err);
+});
 
 await boss.start();
 await startClassifyQueue();

@@ -1,6 +1,7 @@
 import { TicketsTable } from "@/components/TicketsTable";
 
 export function TicketsPage() {
+  // throw new Error("cliene side error");
   return (
     <div className="min-h-[calc(100svh-4rem)] bg-gray-50 dark:bg-gray-950">
       <div className="mx-auto max-w-7xl px-6 py-10">

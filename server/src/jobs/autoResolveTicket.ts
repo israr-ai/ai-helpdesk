@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/node";
 import { prisma } from "../db";
 import { ReplySenderType, type Ticket } from "../generated/prisma/client";
 import { getAiAgentUser } from "../lib/aiAgentUser";
@@ -44,58 +45,66 @@ export async function startQueue() {
   await boss.work<AutoResolveJobData>(AUTO_RESOLVE_QUEUE, async ([job]) => {
     const { ticketId, subject, body, fromName, fromEmail } = job.data;
 
-    // The new -> processing claim happens once, at enqueue time (see below) — not here.
-    // Doing it here would make a pg-boss retry silently no-op on attempt 2/3 (the ticket
-    // is already "processing" by then), which looks like a "successful" job that never
-    // actually retried the AI call, leaving the ticket stuck.
-    const ticket = await prisma.ticket.findUnique({ where: { id: ticketId }, select: { status: true } });
-    if (!ticket || ticket.status !== "processing") return;
-
-    const customerFirstName = fromName?.trim().split(/\s+/)[0] ?? null;
-    const resolution = await attemptAutoResolveTicket(subject, body, getKnowledgeBase(), customerFirstName);
-
-    if (!resolution) {
-      // Couldn't confidently resolve it — hand it back to a human instead of leaving it
-      // assigned to the AI agent.
-      await prisma.ticket.updateMany({
-        where: { id: ticketId, status: "processing" },
-        data: { status: "open", assignedToId: null },
-      });
-      return;
-    }
-
-    const aiAgent = await getAiAgentUser();
-
-    const resolutionHtml = textToHtml(resolution);
-
-    await prisma.$transaction([
-      prisma.ticketReply.create({
-        data: {
-          ticketId,
-          authorId: aiAgent.id,
-          senderType: ReplySenderType.agent,
-          body: resolution,
-          bodyHtml: resolutionHtml,
-        },
-      }),
-      prisma.ticket.updateMany({
-        where: { id: ticketId, status: "processing" },
-        data: { status: "resolved", resolvedAt: new Date(), resolvedByAi: true },
-      }),
-    ]);
-
     try {
-      await sendTicketReplyEmail({
-        to: fromEmail,
-        toName: fromName,
-        subject: `Re: ${subject}`,
-        text: resolution,
-        html: resolutionHtml,
-      });
+      // The new -> processing claim happens once, at enqueue time (see below) — not here.
+      // Doing it here would make a pg-boss retry silently no-op on attempt 2/3 (the ticket
+      // is already "processing" by then), which looks like a "successful" job that never
+      // actually retried the AI call, leaving the ticket stuck.
+      const ticket = await prisma.ticket.findUnique({ where: { id: ticketId }, select: { status: true } });
+      if (!ticket || ticket.status !== "processing") return;
+
+      const customerFirstName = fromName?.trim().split(/\s+/)[0] ?? null;
+      const resolution = await attemptAutoResolveTicket(subject, body, getKnowledgeBase(), customerFirstName);
+
+      if (!resolution) {
+        // Couldn't confidently resolve it — hand it back to a human instead of leaving it
+        // assigned to the AI agent.
+        await prisma.ticket.updateMany({
+          where: { id: ticketId, status: "processing" },
+          data: { status: "open", assignedToId: null },
+        });
+        return;
+      }
+
+      const aiAgent = await getAiAgentUser();
+
+      const resolutionHtml = textToHtml(resolution);
+
+      await prisma.$transaction([
+        prisma.ticketReply.create({
+          data: {
+            ticketId,
+            authorId: aiAgent.id,
+            senderType: ReplySenderType.agent,
+            body: resolution,
+            bodyHtml: resolutionHtml,
+          },
+        }),
+        prisma.ticket.updateMany({
+          where: { id: ticketId, status: "processing" },
+          data: { status: "resolved", resolvedAt: new Date(), resolvedByAi: true },
+        }),
+      ]);
+
+      try {
+        await sendTicketReplyEmail({
+          to: fromEmail,
+          toName: fromName,
+          subject: `Re: ${subject}`,
+          text: resolution,
+          html: resolutionHtml,
+        });
+      } catch (err) {
+        // Email delivery is best-effort — the ticket is already resolved and the reply
+        // is visible in-app, so a mail-provider hiccup shouldn't fail the job/retry it.
+        console.error("sendTicketReplyEmail failed (auto-resolve)", err);
+        Sentry.captureException(err);
+      }
     } catch (err) {
-      // Email delivery is best-effort — the ticket is already resolved and the reply
-      // is visible in-app, so a mail-provider hiccup shouldn't fail the job/retry it.
-      console.error("sendTicketReplyEmail failed (auto-resolve)", err);
+      // pg-boss swallows this to drive its own retry/dead-letter logic, so it never
+      // becomes an unhandled rejection Sentry would catch on its own — report it here.
+      Sentry.captureException(err);
+      throw err;
     }
   });
 

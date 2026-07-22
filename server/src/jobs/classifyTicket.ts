@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/node";
 import { prisma } from "../db";
 import type { Ticket } from "../generated/prisma/client";
 import { boss } from "../lib/queue";
@@ -25,10 +26,17 @@ export async function startQueue() {
   await boss.work<ClassifyJobData>(CLASSIFY_QUEUE, async ([job]) => {
     const { ticketId, subject, body } = job.data;
 
-    const category = await classifyTicket(subject, body);
-    if (!category) return;
+    try {
+      const category = await classifyTicket(subject, body);
+      if (!category) return;
 
-    await prisma.ticket.updateMany({ where: { id: ticketId, category: null }, data: { category } });
+      await prisma.ticket.updateMany({ where: { id: ticketId, category: null }, data: { category } });
+    } catch (err) {
+      // pg-boss swallows this to drive its own retry logic, so it never becomes an
+      // unhandled rejection Sentry would catch on its own — report it here.
+      Sentry.captureException(err);
+      throw err;
+    }
   });
 }
 

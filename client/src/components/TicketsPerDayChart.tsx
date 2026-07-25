@@ -1,14 +1,10 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import axios from "axios";
 import { useQuery } from "@tanstack/react-query";
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardAccentBar, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { type DailyCount, formatFullLabel, formatShortLabel, niceScale } from "@/lib/chartUtils";
 import { ErrorMessage } from "./ErrorMessage";
-
-interface DailyCount {
-  date: string; // "YYYY-MM-DD"
-  count: number;
-}
 
 const PLOT_HEIGHT = 200;
 const AXIS_BAND_HEIGHT = 24;
@@ -19,34 +15,6 @@ const BAR_RADIUS = 4;
 const GRIDLINE_STEPS = 4;
 const FALLBACK_WIDTH = 600;
 const LABEL_INTERVAL = 5;
-
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-function parseDay(date: string) {
-  const [year, month, day] = date.split("-").map(Number);
-  return { year, month, day };
-}
-
-function formatShortLabel(date: string): string {
-  const { month, day } = parseDay(date);
-  return `${MONTHS[month - 1]} ${day}`;
-}
-
-function formatFullLabel(date: string): string {
-  const { year, month, day } = parseDay(date);
-  return `${MONTHS[month - 1]} ${day}, ${year}`;
-}
-
-// Rounds the max up to a clean number (1/2/5/10 x a power of ten) so gridlines
-// land on values like 0/25/50/75/100 instead of the raw data max.
-function niceScale(maxValue: number): { max: number; step: number } {
-  if (maxValue <= 0) return { max: 4, step: 1 };
-  const magnitude = 10 ** Math.floor(Math.log10(maxValue));
-  const residual = maxValue / magnitude;
-  const niceResidual = residual <= 1 ? 1 : residual <= 2 ? 2 : residual <= 5 ? 5 : 10;
-  const max = niceResidual * magnitude;
-  return { max, step: max / GRIDLINE_STEPS };
-}
 
 // A rectangle with rounded top corners and a square baseline — never a full
 // rounded-rect, so bars still read as growing from a shared baseline.
@@ -69,7 +37,7 @@ function computeLayout(days: DailyCount[], width: number) {
   const plotWidth = Math.max(0, width - Y_AXIS_WIDTH);
   const bandWidth = plotWidth / days.length;
   const barWidth = Math.max(1, Math.min(MAX_BAR_WIDTH, bandWidth - BAR_GAP));
-  const scale = niceScale(Math.max(...days.map((d) => d.count)));
+  const scale = niceScale(Math.max(...days.map((d) => d.count)), GRIDLINE_STEPS);
 
   const bars: BarLayout[] = days.map((day, i) => {
     const bandX = Y_AXIS_WIDTH + i * bandWidth;
@@ -150,6 +118,7 @@ function TicketsPerDayChartInner({ days }: { days: DailyCount[] }) {
 
   return (
     <Card>
+      <CardAccentBar className="bg-primary" />
       <CardHeader>
         <CardTitle>Tickets per Day</CardTitle>
         <CardDescription>Last 30 days</CardDescription>

@@ -21,10 +21,10 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { to: "/", label: "Dashboard", icon: LayoutDashboardIcon, end: true },
+  { to: "/user", label: "Users", icon: UserCogIcon, roles: [Role.admin] },
   { to: "/tickets", label: "Tickets", icon: TicketIcon },
   { to: "/contacts", label: "Contacts", icon: ContactIcon },
   { to: "/emails", label: "Email", icon: MailIcon },
-  { to: "/user", label: "Users", icon: UserCogIcon, roles: [Role.admin] },
 ];
 
 function SidebarNav({ className, onNavigate }: { className?: string; onNavigate?: () => void }) {

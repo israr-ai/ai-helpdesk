@@ -4,6 +4,7 @@ import { Router } from "express";
 import { fromNodeHeaders } from "better-auth/node";
 import {
   createTicketReplySchema,
+  TICKET_STATUSES,
   ticketsQuerySchema,
   updateTicketAssigneeSchema,
   updateTicketCategorySchema,
@@ -273,6 +274,26 @@ ticketsRouter.get("/stats/daily", requireAuth, async (_req, res) => {
   res.json({
     days: rows.map((row) => ({ date: row.day.toISOString().slice(0, 10), count: Number(row.count) })),
   });
+});
+
+ticketsRouter.get("/stats/breakdown", requireAuth, async (_req, res) => {
+  const [statusRows, categoryRows] = await Promise.all([
+    prisma.ticket.groupBy({ by: ["status"], _count: { _all: true } }),
+    prisma.ticket.groupBy({ by: ["category"], _count: { _all: true } }),
+  ]);
+
+  // Zero-fill every status/category — including ones no ticket currently has —
+  // so the chart's slices/legend are stable instead of appearing/disappearing.
+  const statusCounts = new Map(statusRows.map((r) => [r.status, r._count._all]));
+  const byStatus = TICKET_STATUSES.map((status) => ({ status, count: statusCounts.get(status) ?? 0 }));
+
+  const categoryCounts = new Map(categoryRows.map((r) => [r.category, r._count._all]));
+  const byCategory = [
+    ...Object.values(TicketCategory).map((category) => ({ category, count: categoryCounts.get(category) ?? 0 })),
+    { category: UNCATEGORIZED, count: categoryCounts.get(null) ?? 0 },
+  ];
+
+  res.json({ byStatus, byCategory });
 });
 
 ticketsRouter.get<{ id: string }>("/:id", requireAuth, async (req, res) => {

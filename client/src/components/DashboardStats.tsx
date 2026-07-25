@@ -1,5 +1,6 @@
 import axios from "axios";
 import { useQuery } from "@tanstack/react-query";
+import { CardAccentBar } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { ErrorMessage } from "./ErrorMessage";
@@ -84,8 +85,9 @@ export function DashboardStats() {
       {STAT_TILES.map((tile) => (
         <div
           key={tile.key}
-          className="rounded-lg border border-border bg-card px-4 py-3.5"
+          className="relative overflow-hidden rounded-lg border border-border bg-card px-4 py-3.5"
         >
+          <CardAccentBar className={tile.dotClassName} />
           <div className="flex items-center gap-1.5">
             <span className={cn("size-1.5 rounded-full", tile.dotClassName)} aria-hidden="true" />
             <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">

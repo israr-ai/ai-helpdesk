@@ -24,7 +24,6 @@ An AI-powered system that turns support emails into tickets and helps agents ans
 - [Security](#security)
 - [Shared Schemas](#shared-schemas)
 - [Testing](#testing)
-- [Frontend Design](#frontend-design)
 - [Documentation](#documentation)
 - [Tools](#tools)
 
@@ -342,24 +341,6 @@ Not yet configured — this is the plan for when the project is ready to go live
 - **Component tests (client):** Vitest + React Testing Library. Mock axios (`vi.mock("axios")`); use `renderWithQuery()` for TanStack Query components. Tests sit beside the component, e.g. `UserPage.tsx` → `UserPage.test.tsx`.
 - **Unit tests (server):** Bun's `bun:test` (`cd server && bun test`), tests beside the file, e.g. `tickets.ts` → `tickets.<thing>.test.ts`. For pure logic only (no real HTTP/DB) — never call real external services (Groq, DB), mock with `mock.module(...)` (reference: `tickets.polishReply.test.ts`).
 - **E2e tests:** Playwright, only for what component/unit tests structurally can't prove — real backend + DB round-trip, real session, real cross-page navigation. Don't duplicate existing unit/component coverage. Use the **e2e-test-writer** subagent — don't hand-write specs.
-
----
-
-## Frontend Design
-
-- Design direction: "Ops Console" — the ticket queue is treated like a live dispatch/monitoring screen, not a generic admin panel.
-- Layout is a top bar plus a left sidebar. `NavBar.tsx` is the top bar: brand, signed-in user, day/night toggle, sign out, and (on mobile) the menu button that opens the sidebar. `Sidebar.tsx` is nav-only: Dashboard, Tickets, Contacts, Email, and Users (admin-only), collapsing to a slide-in drawer below the `md` breakpoint.
-- Theme tokens live in `client/src/index.css`: `:root` is the light ("day") theme, `.dark` is the dark ("night") theme, both defined in OKLCH. Toggled via `ThemeToggle.tsx` + the `useTheme()` hook (`client/src/lib/useTheme.ts`), persisted to `localStorage("theme")`, and applied *before* React mounts by a blocking inline script in `index.html` — don't remove that script, it's what prevents a flash of the wrong theme.
-- Fonts: **Space Grotesk** for headings (`font-heading`, via shadcn's `CardTitle`/`DialogTitle` or applied directly), **Inter** for body text (default `font-sans`), **JetBrains Mono** for data — timestamps, ticket refs, table headers (`font-mono`).
-- Signal colors are semantic, not decorative — reuse them by meaning, don't invent new colors for the same concept:
-  - `signal-urgent` (blue, same hue as `primary`) — needs human attention; also the primary action/button color.
-  - `signal-ai` (teal) — anything AI-authored. Also used as the shared focus `ring` color in both themes.
-  - `signal-resolved` (green) — resolved tickets.
-  - `signal-idle` (muted gray) — closed/inactive.
-- `StatusDot` (`client/src/components/StatusDot.tsx`) renders a ticket status as a colored dot, pulsing (`animate-ping`) for the two "live" states (`new`, `processing`) where the AI pipeline owns the ticket. Status metadata (label, colors, pill classes, which states are "live") is centralized in `STATUS_META` (`client/src/lib/ticketMeta.ts`) — don't hardcode status colors elsewhere.
-- `AiTag` + `AI_PANEL_CLASSNAME` (`client/src/lib/styles.ts`) mark anything the AI produced (draft replies, ticket summaries, the "AI is reviewing" note) with a dashed teal border and a sparkle tag, so agents can tell machine-authored content apart from their own at a glance. Apply this wherever new AI-generated output is surfaced in the UI.
-- Ticket reference codes (`TK-XXXXXX`) are derived from the real id via `formatTicketRef()` (`client/src/lib/ticketMeta.ts`) — not a fabricated sequence, so the same ticket always shows the same ref.
-- Reference: `index.css`, `ThemeToggle.tsx`, `useTheme.ts`, `StatusDot.tsx`, `AiTag.tsx`, `ticketMeta.ts`, `TicketsTable.tsx`, `NavBar.tsx`, `Sidebar.tsx`.
 
 ---
 

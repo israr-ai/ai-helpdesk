@@ -1,6 +1,8 @@
 // Must be imported first, before any other module, so Sentry can instrument them.
 import "./sentry";
 
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import express from "express";
 import { toNodeHandler } from "better-auth/node";
 import * as Sentry from "@sentry/node";
@@ -46,6 +48,24 @@ app.get("/api/health/db", async (_req, res) => {
     res.status(500).json({ status: "error", message: "Database unavailable" });
   }
 });
+
+// Production only: the client's built assets live alongside this server in
+// the same deploy (see the root Dockerfile), so this one service serves
+// both — no separate static host, no CORS. The SPA fallback re-serves
+// index.html for any non-API GET so client-side routes (e.g. /tickets)
+// survive a hard refresh; unmatched /api/* requests fall through to
+// Express's normal 404 instead of getting index.html.
+if (process.env.NODE_ENV === "production") {
+  const __dirname = path.dirname(fileURLToPath(import.meta.url));
+  const clientDist = path.join(__dirname, "../../client/dist");
+
+  app.use(express.static(clientDist));
+
+  app.get("/*splat", (req, res, next) => {
+    if (req.path.startsWith("/api/")) return next();
+    res.sendFile(path.join(clientDist, "index.html"));
+  });
+}
 
 // Must be registered after all routes, but before errorHandler.
 Sentry.setupExpressErrorHandler(app);

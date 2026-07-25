@@ -255,10 +255,14 @@ cd client && bun run test:component   # run component tests in watch mode (use w
 
 ## 🚀 Deployment
 
-- **Frontend** → Vercel
-- **Database** → Neon or Supabase (PostgreSQL)
-
-Not yet configured — this is the plan for when the project is ready to go live.
+- **Railway**, single service — the Express server serves the built client too (see the `NODE_ENV === "production"` block in `server/src/index.ts`), so there's one domain and no CORS to configure.
+- Config lives in `Dockerfile` (root) + `railway.json` — build via Docker, health check on `/api/health`.
+- **Database** → Railway's Postgres plugin. Point the app's `DATABASE_URL` at it with a reference variable: `${{ Postgres.DATABASE_URL }}`.
+- Migrations run automatically on every boot (`prisma migrate deploy`, idempotent) — no separate release step needed.
+- The first admin account still needs a one-time manual run: `railway run bun server/prisma/seed.ts` (needs `SEED_ADMIN_EMAIL`/`SEED_ADMIN_PASSWORD` set).
+- Required service variables: `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `CLIENT_URL` (the last two both = the Railway public domain, since it's one service), `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `EMAIL_WEBHOOK_SECRET`, `GROQ_API_KEY`, `SENDGRID_API_KEY`, `SENDGRID_FROM_EMAIL`, `SENTRY_DSN`, `VITE_SENTRY_DSN` (this one must also be declared as a Dockerfile `ARG` — Vite bakes `VITE_*` vars into the client bundle at build time, not runtime).
+- Once live, re-point SendGrid's Inbound Parse destination URL at the Railway domain — the ngrok tunnel used in local dev is no longer needed.
+- Previous plan (Vercel + Neon/Supabase) is superseded by the above; keeping this note in case that changes back.
 
 ---
 

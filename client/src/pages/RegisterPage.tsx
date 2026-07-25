@@ -67,10 +67,10 @@ export function RegisterPage() {
     <div className="flex min-h-svh items-center justify-center bg-muted/40 px-4">
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
-          <div className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-lg bg-primary text-lg font-semibold text-primary-foreground">
+          <div className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-lg bg-primary font-heading text-lg font-semibold text-primary-foreground">
             H
           </div>
-          <CardTitle className="text-xl">Create your account</CardTitle>
+          <CardTitle className="font-heading text-xl">Create your account</CardTitle>
           <CardDescription>Sign up to get started with Helpdesk</CardDescription>
         </CardHeader>
 

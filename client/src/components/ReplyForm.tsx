@@ -2,6 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import axios from "axios";
 import { useForm } from "react-hook-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { SparklesIcon } from "lucide-react";
 import {
   createTicketReplySchema,
   type CreateTicketReplyInput,
@@ -22,7 +23,7 @@ export interface TicketReply {
 }
 
 const TEXTAREA_CLASSNAME =
-  "mt-1.5 w-full resize-y rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 transition-colors outline-none hover:border-gray-300 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-200 dark:hover:border-gray-700";
+  "mt-1.5 w-full resize-y rounded-lg border border-input bg-transparent px-3 py-2 text-sm text-foreground transition-colors outline-none hover:border-foreground/20 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
 interface ReplyFormProps {
   ticket: Ticket;
@@ -89,7 +90,7 @@ export function ReplyForm({ ticket }: ReplyFormProps) {
     <form
       onSubmit={handleSubmit(onSubmit)}
       noValidate
-      className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900"
+      className="rounded-xl border border-border bg-card p-6"
     >
       <label htmlFor="reply-body" className={FORM_LABEL_CLASSNAME}>
         Add a reply
@@ -108,9 +109,11 @@ export function ReplyForm({ ticket }: ReplyFormProps) {
         <Button
           type="button"
           variant="outline"
+          className="border-signal-ai/40 text-signal-ai hover:bg-signal-ai/10"
           disabled={bodyEmpty || polishMutation.isPending || pending}
           onClick={onPolish}
         >
+          <SparklesIcon data-icon="inline-start" />
           {polishMutation.isPending ? "Polishing..." : "Polish"}
         </Button>
         <Button type="submit" disabled={bodyEmpty || pending}>

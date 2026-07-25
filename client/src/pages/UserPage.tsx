@@ -20,10 +20,10 @@ export function UserPage() {
   const [dialogState, setDialogState] = useState<UserDialogState | null>(null);
 
   return (
-    <div className="min-h-[calc(100svh-4rem)] bg-gray-50 dark:bg-gray-950">
+    <div className="min-h-[calc(100svh-4rem)]">
       <div className="mx-auto max-w-7xl px-6 py-10">
         <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-semibold text-gray-900 dark:text-gray-100">Users</h1>
+          <h1 className="font-heading text-2xl font-semibold text-foreground">Users</h1>
           <Button onClick={() => setDialogState({ mode: "create" })}>Create user</Button>
         </div>
 

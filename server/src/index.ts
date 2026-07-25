@@ -10,6 +10,8 @@ import { startQueue as startAutoResolveQueue } from "./jobs/autoResolveTicket";
 import { startQueue as startClassifyQueue } from "./jobs/classifyTicket";
 import { boss } from "./lib/queue";
 import { errorHandler } from "./middleware/errorHandler";
+import { contactsRouter } from "./routes/contacts";
+import { emailsRouter } from "./routes/emails";
 import { ticketsRouter } from "./routes/tickets";
 import { usersRouter } from "./routes/users";
 import { webhooksRouter } from "./routes/webhooks";
@@ -28,6 +30,8 @@ app.use(express.json());
 app.use("/api/users", usersRouter);
 app.use("/api/webhooks", webhooksRouter);
 app.use("/api/tickets", ticketsRouter);
+app.use("/api/contacts", contactsRouter);
+app.use("/api/emails", emailsRouter);
 
 app.get("/api/health", (_req, res) => {
   res.json({ status: "ok" });

@@ -2,6 +2,7 @@ import axios from "axios";
 import { useQuery } from "@tanstack/react-query";
 import { Role, type Role as RoleType } from "core";
 import { PencilIcon, TrashIcon } from "lucide-react";
+import { ErrorMessage } from "@/components/ErrorMessage";
 import { RoleBadge } from "@/components/RoleBadge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -33,32 +34,32 @@ export function UsersTable({ onEditUser, onDeleteUser }: UsersTableProps) {
   });
 
   if (isError) {
-    return <p className="mt-6 text-sm text-red-600 dark:text-red-400">Could not load users.</p>;
+    return <ErrorMessage icon className="mt-6">Could not load users.</ErrorMessage>;
   }
 
   return (
-    <div className="mt-6 overflow-hidden rounded-xl border border-gray-200 dark:border-gray-800">
-      <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-800">
-        <thead className="bg-gray-100 dark:bg-gray-900">
+    <div className="mt-6 overflow-hidden rounded-xl border border-border">
+      <table className="min-w-full divide-y divide-border">
+        <thead className="bg-secondary/60">
           <tr>
-            <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+            <th className="px-4 py-3 text-left font-mono text-xs font-medium tracking-wide text-muted-foreground uppercase">
               Name
             </th>
-            <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+            <th className="px-4 py-3 text-left font-mono text-xs font-medium tracking-wide text-muted-foreground uppercase">
               Email
             </th>
-            <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+            <th className="px-4 py-3 text-left font-mono text-xs font-medium tracking-wide text-muted-foreground uppercase">
               Role
             </th>
-            <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+            <th className="px-4 py-3 text-left font-mono text-xs font-medium tracking-wide text-muted-foreground uppercase">
               Joined
             </th>
-            <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+            <th className="px-4 py-3 text-right font-mono text-xs font-medium tracking-wide text-muted-foreground uppercase">
               Actions
             </th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-200 bg-white dark:divide-gray-800 dark:bg-gray-900">
+        <tbody className="divide-y divide-border bg-card">
           {isPending &&
             Array.from({ length: 5 }).map((_, i) => (
               <tr key={i}>
@@ -81,13 +82,13 @@ export function UsersTable({ onEditUser, onDeleteUser }: UsersTableProps) {
             ))}
 
           {users?.map((user) => (
-            <tr key={user.id}>
-              <td className="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">{user.name}</td>
-              <td className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400">{user.email}</td>
+            <tr key={user.id} className="transition-colors hover:bg-secondary/40">
+              <td className="px-4 py-3 text-sm text-foreground">{user.name}</td>
+              <td className="px-4 py-3 text-sm text-muted-foreground">{user.email}</td>
               <td className="px-4 py-3 text-sm">
                 <RoleBadge role={user.role} />
               </td>
-              <td className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400">
+              <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
                 {new Date(user.createdAt).toLocaleDateString()}
               </td>
               <td className="px-4 py-3 text-right">
@@ -115,10 +116,7 @@ export function UsersTable({ onEditUser, onDeleteUser }: UsersTableProps) {
 
           {users?.length === 0 && (
             <tr>
-              <td
-                colSpan={5}
-                className="px-4 py-6 text-center text-sm text-gray-500 dark:text-gray-400"
-              >
+              <td colSpan={5} className="px-4 py-6 text-center text-sm text-muted-foreground">
                 No users found.
               </td>
             </tr>

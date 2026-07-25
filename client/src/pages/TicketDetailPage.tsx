@@ -22,7 +22,7 @@ export function TicketDetailPage() {
   });
 
   return (
-    <div className="min-h-[calc(100svh-4rem)] bg-gray-50 dark:bg-gray-950">
+    <div className="min-h-[calc(100svh-4rem)]">
       <div className="mx-auto max-w-300 px-6 py-10">
         <BackLink to="/tickets">Back to tickets</BackLink>
 
@@ -41,7 +41,7 @@ export function TicketDetailPage() {
                 <ReplyForm ticket={data} />
               </div>
 
-              <UpdateTicket ticket={data} />
+              <UpdateTicket ticket={data} className="self-start" />
             </div>
           </div>
         )}

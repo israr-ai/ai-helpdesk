@@ -1,9 +1,13 @@
-import { Role } from "core";
-import { NavLink, Link as RouterLink, useNavigate } from "react-router-dom";
+import { MenuIcon } from "lucide-react";
+import { Link as RouterLink, useNavigate } from "react-router-dom";
 import { signOut, useSession } from "../lib/auth-client";
-import { Link, linkVariants } from "./ui/link";
+import { ThemeToggle } from "./ThemeToggle";
 
-export function NavBar() {
+interface NavBarProps {
+  onMenuClick: () => void;
+}
+
+export function NavBar({ onMenuClick }: NavBarProps) {
   const navigate = useNavigate();
   const { data: session } = useSession();
 
@@ -17,44 +21,41 @@ export function NavBar() {
   const initial = session.user.name.charAt(0).toUpperCase();
 
   return (
-    <header className="sticky top-0 z-10 border-b border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
-        <div className="flex items-center gap-6">
+    <header className="sticky top-0 z-20 border-b border-border bg-card">
+      <div className="flex h-16 items-center justify-between px-4 sm:px-6">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={onMenuClick}
+            aria-label="Open menu"
+            className="flex size-8 items-center justify-center rounded-md text-muted-foreground hover:text-foreground md:hidden"
+          >
+            <MenuIcon className="size-5" />
+          </button>
+
           <RouterLink
             to="/"
-            className="text-lg font-semibold text-gray-900 dark:text-gray-100"
+            className="flex items-center gap-2 font-heading text-sm font-semibold tracking-[0.2em] text-foreground uppercase"
           >
+            <span className="size-2 rounded-full bg-signal-urgent" aria-hidden="true" />
             Helpdesk
           </RouterLink>
-
-          <NavLink
-            to="/tickets"
-            className={({ isActive }) => linkVariants({ variant: isActive ? "navActive" : "nav" })}
-          >
-            Tickets
-          </NavLink>
-
-          {session.user.role === Role.admin && (
-            <Link to="/user" variant="nav">
-              Users
-            </Link>
-          )}
         </div>
 
         <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-900 text-sm font-medium text-white dark:bg-gray-100 dark:text-gray-900">
+          <div className="hidden items-center gap-2.5 sm:flex">
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-secondary font-heading text-sm font-medium text-foreground ring-1 ring-border">
               {initial}
             </div>
-            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-              {session.user.name}
-            </span>
+            <span className="text-sm font-medium text-foreground">{session.user.name}</span>
           </div>
+
+          <ThemeToggle />
 
           <button
             type="button"
             onClick={handleSignOut}
-            className="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+            className="rounded-md border border-border px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground"
           >
             Sign out
           </button>

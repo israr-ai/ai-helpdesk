@@ -57,7 +57,7 @@ describe("TicketsTable", () => {
     const row = screen.getByText("Where is my order?").closest("tr")!;
     expect(within(row).getByText("Jane Customer")).toBeInTheDocument();
     expect(within(row).getByText("jane@example.com")).toBeInTheDocument();
-    expect(within(row).getByText("open")).toBeInTheDocument();
+    expect(within(row).getByText("Open")).toBeInTheDocument();
     expect(within(row).getByText("Refund Request")).toBeInTheDocument();
     expect(
       within(row).getByText(new Date(orderTicket.createdAt).toLocaleDateString()),
@@ -75,7 +75,7 @@ describe("TicketsTable", () => {
 
     const row = (await screen.findByText("General enquiry")).closest("tr")!;
     expect(within(row).getAllByText("—")).toHaveLength(2);
-    expect(within(row).getByText("resolved")).toBeInTheDocument();
+    expect(within(row).getByText("Resolved")).toBeInTheDocument();
   });
 
   it("renders tickets in the order returned by the API", async () => {

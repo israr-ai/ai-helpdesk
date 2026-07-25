@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
+import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   createColumnHelper,
@@ -16,17 +17,19 @@ import {
   SearchIcon,
 } from "lucide-react";
 import { ErrorMessage } from "@/components/ErrorMessage";
+import { StatusDot } from "@/components/StatusDot";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Link } from "@/components/ui/link";
 import { Skeleton } from "@/components/ui/skeleton";
+import { formatTicketRef, STATUS_META } from "@/lib/ticketMeta";
 import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 10;
 
 const SELECT_CLASSNAME =
-  "h-10 w-full min-w-0 rounded-lg border border-input bg-white px-3 text-sm text-gray-700 transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 sm:w-48 dark:bg-gray-900 dark:text-gray-200";
+  "h-10 w-full min-w-0 rounded-lg border border-input bg-transparent px-3 text-sm text-foreground transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 sm:w-48";
 
 export interface TicketRow {
   id: string;
@@ -37,14 +40,6 @@ export interface TicketRow {
   category: TicketCategory | null;
   createdAt: string;
 }
-
-export const STATUS_VARIANTS: Record<TicketStatus, "default" | "secondary" | "outline"> = {
-  new: "outline",
-  processing: "secondary",
-  open: "default",
-  resolved: "secondary",
-  closed: "outline",
-};
 
 const CATEGORY_LABELS: Record<TicketCategory, string> = {
   [TicketCategory.general_question]: "General Question",
@@ -61,9 +56,15 @@ const columnHelper = createColumnHelper<TicketRow>();
 const columns = [
   columnHelper.accessor("subject", {
     header: "Subject",
-    cell: (info) => (
-      <Link to={`/tickets/${info.row.original.id}`}>{info.getValue()}</Link>
-    ),
+    cell: (info) => {
+      const ticket = info.row.original;
+      return (
+        <div className="flex items-center gap-2">
+          <Link to={`/tickets/${ticket.id}`}>{info.getValue()}</Link>
+          <span className="font-mono text-xs text-muted-foreground">{formatTicketRef(ticket.id)}</span>
+        </div>
+      );
+    },
   }),
   columnHelper.accessor("fromName", {
     id: "fromName",
@@ -72,19 +73,29 @@ const columns = [
       const ticket = info.row.original;
       return (
         <div className="text-sm">
-          <div className="text-gray-900 dark:text-gray-100">{ticket.fromName ?? "—"}</div>
-          <div className="text-gray-500 dark:text-gray-400">{ticket.fromEmail}</div>
+          <div className="text-foreground">{ticket.fromName ?? "—"}</div>
+          <div className="text-muted-foreground">{ticket.fromEmail}</div>
         </div>
       );
     },
   }),
   columnHelper.accessor("status", {
     header: "Status",
-    cell: (info) => (
-      <Badge variant={STATUS_VARIANTS[info.getValue()]} className="capitalize">
-        {info.getValue()}
-      </Badge>
-    ),
+    cell: (info) => {
+      const status = info.getValue();
+      const meta = STATUS_META[status];
+      return (
+        <span
+          className={cn(
+            "inline-flex h-5 items-center gap-1.5 rounded-full px-2 text-xs font-medium",
+            meta.pillClassName,
+          )}
+        >
+          <StatusDot status={status} size="xs" />
+          {meta.label}
+        </span>
+      );
+    },
   }),
   columnHelper.accessor("category", {
     header: "Category",
@@ -93,14 +104,14 @@ const columns = [
       return category ? (
         <Badge variant="secondary">{formatCategory(category)}</Badge>
       ) : (
-        <span className="text-sm text-gray-500 dark:text-gray-400">—</span>
+        <span className="text-xs text-muted-foreground">—</span>
       );
     },
   }),
   columnHelper.accessor("createdAt", {
     header: "Created",
     cell: (info) => (
-      <span className="text-sm text-gray-500 dark:text-gray-400">
+      <span className="font-mono text-xs text-muted-foreground">
         {new Date(info.getValue()).toLocaleDateString()}
       </span>
     ),
@@ -110,6 +121,11 @@ const columns = [
 const EMPTY_TICKETS: TicketRow[] = [];
 
 export function TicketsTable() {
+  // Lets links from elsewhere (e.g. the Contacts directory) land here pre-filtered
+  // to a single sender, e.g. /tickets?sender=jane@example.com.
+  const [searchParams] = useSearchParams();
+  const initialSender = searchParams.get("sender") ?? "";
+
   const [sorting, setSorting] = useState<SortingState>([{ id: "createdAt", desc: true }]);
   const sort = sorting[0];
 
@@ -117,8 +133,8 @@ export function TicketsTable() {
   const [categoryFilter, setCategoryFilter] = useState<TicketCategory | typeof UNCATEGORIZED | "">(
     "",
   );
-  const [senderInput, setSenderInput] = useState("");
-  const [senderFilter, setSenderFilter] = useState("");
+  const [senderInput, setSenderInput] = useState(initialSender);
+  const [senderFilter, setSenderFilter] = useState(initialSender);
   const [page, setPage] = useState(1);
 
   // Debounce the free-text sender search so it doesn't fire a request per keystroke.
@@ -188,7 +204,7 @@ export function TicketsTable() {
             placeholder="Search tickets..."
             value={senderInput}
             onChange={(e) => setSenderInput(e.target.value)}
-            className="h-10 w-full bg-white pl-9 dark:bg-gray-900"
+            className="h-10 w-full pl-9"
           />
         </div>
 
@@ -222,11 +238,11 @@ export function TicketsTable() {
         </select>
       </div>
 
-      <div className="mt-6 border-t border-gray-200 dark:border-gray-800" />
+      <div className="mt-6 border-t border-border" />
 
-      <div className="mt-6 overflow-hidden rounded-xl border border-gray-200 dark:border-gray-800">
-        <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-800">
-          <thead className="bg-gray-100 dark:bg-gray-900">
+      <div className="mt-6 overflow-hidden rounded-xl border border-border">
+        <table className="min-w-full divide-y divide-border">
+          <thead className="bg-secondary/60">
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id}>
                 {headerGroup.headers.map((header) => {
@@ -235,8 +251,8 @@ export function TicketsTable() {
                     <th
                       key={header.id}
                       className={cn(
-                        "px-4 py-3 text-left text-xs font-medium tracking-wide uppercase transition-colors",
-                        isSorted ? "text-primary" : "text-gray-500 dark:text-gray-400",
+                        "px-4 py-2.5 text-left font-mono text-xs font-medium tracking-wide uppercase transition-colors",
+                        isSorted ? "text-signal-ai" : "text-muted-foreground",
                       )}
                     >
                       {header.column.getCanSort() ? (
@@ -247,11 +263,11 @@ export function TicketsTable() {
                         >
                           {flexRender(header.column.columnDef.header, header.getContext())}
                           {isSorted === "asc" ? (
-                            <ArrowUpIcon className="size-3.5 text-primary" />
+                            <ArrowUpIcon className="size-3.5 text-signal-ai" />
                           ) : isSorted === "desc" ? (
-                            <ArrowDownIcon className="size-3.5 text-primary" />
+                            <ArrowDownIcon className="size-3.5 text-signal-ai" />
                           ) : (
-                            <ChevronsUpDownIcon className="size-3.5 text-gray-400 opacity-60 transition-opacity group-hover:opacity-100 dark:text-gray-500" />
+                            <ChevronsUpDownIcon className="size-3.5 text-muted-foreground opacity-60 transition-opacity group-hover:opacity-100" />
                           )}
                         </button>
                       ) : (
@@ -263,12 +279,12 @@ export function TicketsTable() {
               </tr>
             ))}
           </thead>
-          <tbody className="divide-y divide-gray-200 bg-white dark:divide-gray-800 dark:bg-gray-900">
+          <tbody className="divide-y divide-border bg-card">
             {isPending &&
               Array.from({ length: 5 }).map((_, i) => (
                 <tr key={i}>
                   {columns.map((_, columnIndex) => (
-                    <td key={columnIndex} className="px-4 py-3">
+                    <td key={columnIndex} className="px-4 py-2.5">
                       <Skeleton className="h-4 w-24" />
                     </td>
                   ))}
@@ -276,9 +292,9 @@ export function TicketsTable() {
               ))}
 
             {table.getRowModel().rows.map((row) => (
-              <tr key={row.id}>
+              <tr key={row.id} className="transition-colors hover:bg-secondary/40">
                 {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id} className="px-4 py-3">
+                  <td key={cell.id} className="px-4 py-2">
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </td>
                 ))}
@@ -289,7 +305,7 @@ export function TicketsTable() {
               <tr>
                 <td
                   colSpan={columns.length}
-                  className="px-4 py-6 text-center text-sm text-gray-500 dark:text-gray-400"
+                  className="px-4 py-6 text-center text-sm text-muted-foreground"
                 >
                   No tickets found.
                 </td>
@@ -300,7 +316,7 @@ export function TicketsTable() {
       </div>
 
       <div className="mt-4 flex items-center justify-between">
-        <span className="text-sm text-gray-500 dark:text-gray-400">
+        <span className="font-mono text-xs text-muted-foreground">
           Page {page} of {totalPages}
         </span>
         <div className="flex gap-2">

@@ -35,10 +35,10 @@ describe("TicketSummary", () => {
     expect(screen.getByText("Where is my order?")).toBeInTheDocument();
     expect(screen.getByText("jane@example.com")).toBeInTheDocument();
     expect(
-      screen.getByText(`Created: ${new Date(ticket.createdAt).toLocaleString()}`),
+      screen.getByText(`CREATED ${new Date(ticket.createdAt).toLocaleString()}`),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(`Updated: ${new Date(ticket.updatedAt).toLocaleString()}`),
+      screen.getByText(`UPDATED ${new Date(ticket.updatedAt).toLocaleString()}`),
     ).toBeInTheDocument();
     expect(screen.getByText("From Jane Customer")).toBeInTheDocument();
     expect(screen.getByText(ticket.body)).toBeInTheDocument();

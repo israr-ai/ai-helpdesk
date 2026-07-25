@@ -1,16 +1,19 @@
 import axios from "axios";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { TICKET_STATUSES, TicketCategory, type TicketStatus } from "core";
+import { AiTag } from "@/components/AiTag";
 import { formatCategory } from "@/components/TicketsTable";
-import { FORM_LABEL_CLASSNAME } from "@/lib/styles";
+import { AI_PANEL_CLASSNAME, FORM_LABEL_CLASSNAME } from "@/lib/styles";
+import { cn } from "@/lib/utils";
 import type { Assignee, Ticket } from "@/types/ticket";
 
 interface UpdateTicketProps {
   ticket: Ticket;
+  className?: string;
 }
 
 const SELECT_CLASSNAME =
-  "h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-700 transition-colors outline-none hover:border-gray-300 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-200 dark:hover:border-gray-700";
+  "h-9 min-w-0 flex-1 rounded-lg border border-input bg-transparent px-3 text-sm text-foreground transition-colors outline-none hover:border-foreground/20 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
 const STATUS_LABELS: Record<TicketStatus, string> = {
   new: "New",
@@ -31,7 +34,7 @@ function formatStatus(status: TicketStatus) {
   return STATUS_LABELS[status];
 }
 
-export function UpdateTicket({ ticket }: UpdateTicketProps) {
+export function UpdateTicket({ ticket, className }: UpdateTicketProps) {
   const queryClient = useQueryClient();
 
   const { data: assigneesData } = useQuery({
@@ -89,14 +92,14 @@ export function UpdateTicket({ ticket }: UpdateTicketProps) {
   const statusOptions = isAiOwned ? TICKET_STATUSES : MANUALLY_SETTABLE_STATUSES;
 
   return (
-    <div className="flex flex-col gap-5">
-      <div>
-        <span className={FORM_LABEL_CLASSNAME}>Status</span>
+    <div className={cn("flex flex-col gap-3 rounded-xl border border-border bg-card p-4", className)}>
+      <div className="flex items-center gap-3">
+        <span className={cn(FORM_LABEL_CLASSNAME, "w-24 shrink-0")}>Status</span>
         <select
           value={ticket.status}
           onChange={(e) => statusMutation.mutate(e.target.value as TicketStatus)}
           disabled={statusMutation.isPending || isAiOwned}
-          className={`${SELECT_CLASSNAME} mt-1.5`}
+          className={SELECT_CLASSNAME}
         >
           {statusOptions.map((status) => (
             <option key={status} value={status}>
@@ -104,22 +107,25 @@ export function UpdateTicket({ ticket }: UpdateTicketProps) {
             </option>
           ))}
         </select>
-        {isAiOwned && (
-          <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
-            AI is reviewing this ticket — status will update automatically.
-          </p>
-        )}
       </div>
+      {isAiOwned && (
+        <div className={`${AI_PANEL_CLASSNAME} p-2.5`}>
+          <AiTag className="text-[9px]">Reviewing</AiTag>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Status will update automatically once the AI finishes.
+          </p>
+        </div>
+      )}
 
-      <div>
-        <span className={FORM_LABEL_CLASSNAME}>Category</span>
+      <div className="flex items-center gap-3">
+        <span className={cn(FORM_LABEL_CLASSNAME, "w-24 shrink-0")}>Category</span>
         <select
           value={ticket.category ?? ""}
           onChange={(e) =>
             categoryMutation.mutate((e.target.value || null) as TicketCategory | null)
           }
           disabled={categoryMutation.isPending}
-          className={`${SELECT_CLASSNAME} mt-1.5`}
+          className={SELECT_CLASSNAME}
         >
           <option value="">Uncategorized</option>
           {Object.values(TicketCategory).map((category) => (
@@ -130,13 +136,13 @@ export function UpdateTicket({ ticket }: UpdateTicketProps) {
         </select>
       </div>
 
-      <div>
-        <span className={FORM_LABEL_CLASSNAME}>Assigned To</span>
+      <div className="flex items-center gap-3">
+        <span className={cn(FORM_LABEL_CLASSNAME, "w-24 shrink-0")}>Assigned To</span>
         <select
           value={ticket.assignedTo?.id ?? ""}
           onChange={(e) => assignMutation.mutate(e.target.value || null)}
           disabled={assignMutation.isPending}
-          className={`${SELECT_CLASSNAME} mt-1.5`}
+          className={SELECT_CLASSNAME}
         >
           <option value="">Unassigned</option>
           {assignees.map((assignee) => (

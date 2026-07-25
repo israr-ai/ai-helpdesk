@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { prisma } from "../db";
 import { Role } from "../generated/prisma/client";
 
-const AI_AGENT_EMAIL = "ai-assistant@helpdesk.internal";
+export const AI_AGENT_EMAIL = "ai-assistant@helpdesk.internal";
 
 // Auto-resolved replies still need a real authorId (the schema has no separate
 // "system" identity), so they're attributed to this dedicated bot account rather

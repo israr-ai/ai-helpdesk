@@ -1,9 +1,13 @@
 import axios from "axios";
 import { useMutation } from "@tanstack/react-query";
 import { SparklesIcon } from "lucide-react";
+import { AiTag } from "@/components/AiTag";
 import { SanitizedHtml } from "@/components/SanitizedHtml";
 import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ErrorMessage";
+import { AI_PANEL_CLASSNAME } from "@/lib/styles";
+import { formatTicketRef } from "@/lib/ticketMeta";
+import { cn } from "@/lib/utils";
 import type { Ticket } from "@/types/ticket";
 
 interface TicketSummaryProps {
@@ -20,31 +24,29 @@ export function TicketSummary({ ticket }: TicketSummaryProps) {
 
   return (
     <div>
-      <div className="border-b border-gray-200 pb-6 dark:border-gray-800">
-        <h1 className="text-[32px] leading-tight font-bold tracking-tight text-gray-900 dark:text-gray-50">
-          {ticket.subject}
-        </h1>
+      <div className="border-b border-border pb-6">
+        <div className="flex items-baseline gap-3">
+          <h1 className="font-heading text-[32px] leading-tight font-semibold tracking-tight text-foreground">
+            {ticket.subject}
+          </h1>
+          <span className="font-mono text-sm text-muted-foreground">{formatTicketRef(ticket.id)}</span>
+        </div>
 
-        <div className="mt-3 flex flex-col gap-1 text-sm text-gray-500 dark:text-gray-400">
+        <div className="mt-3 flex flex-col gap-1 font-mono text-xs text-muted-foreground">
           <span>
-            From:{" "}
-            <span className="font-medium text-gray-900 dark:text-gray-100">
-              {ticket.fromEmail}
-            </span>
+            FROM <span className="text-foreground">{ticket.fromEmail}</span>
           </span>
-          <span>Created: {new Date(ticket.createdAt).toLocaleString()}</span>
-          <span>Updated: {new Date(ticket.updatedAt).toLocaleString()}</span>
+          <span>CREATED {new Date(ticket.createdAt).toLocaleString()}</span>
+          <span>UPDATED {new Date(ticket.updatedAt).toLocaleString()}</span>
         </div>
       </div>
 
-      <h2 className="mt-6 text-sm font-medium text-gray-900 dark:text-gray-100">Message</h2>
-      <div className="mt-3 rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
-        <p className="text-sm text-gray-500 dark:text-gray-400">
-          From {ticket.fromName ?? ticket.fromEmail}
-        </p>
+      <h2 className="mt-6 text-sm font-medium text-foreground">Message</h2>
+      <div className="mt-3 rounded-xl border border-border bg-card p-6">
+        <p className="text-sm text-muted-foreground">From {ticket.fromName ?? ticket.fromEmail}</p>
         <SanitizedHtml
           html={ticket.body}
-          className="mt-3 text-base whitespace-pre-wrap text-gray-900 dark:text-gray-100"
+          className="mt-3 text-base whitespace-pre-wrap text-foreground [&_a]:text-signal-ai [&_a]:underline [&_a]:underline-offset-2"
         />
       </div>
 
@@ -66,9 +68,9 @@ export function TicketSummary({ ticket }: TicketSummaryProps) {
         )}
 
         {summaryMutation.data && (
-          <div className="mt-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
-            <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100">Summary</h3>
-            <p className="mt-1.5 text-sm whitespace-pre-wrap text-gray-700 dark:text-gray-300">
+          <div className={cn(AI_PANEL_CLASSNAME, "mt-3")}>
+            <AiTag>Summary</AiTag>
+            <p className="mt-1.5 text-sm whitespace-pre-wrap text-foreground">
               {summaryMutation.data}
             </p>
           </div>

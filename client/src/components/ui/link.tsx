@@ -3,12 +3,12 @@ import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
 
-const linkVariants = cva("text-sm", {
+const linkVariants = cva("text-sm transition-colors", {
   variants: {
     variant: {
-      subtle: "text-gray-900 hover:underline dark:text-gray-100",
-      nav: "font-medium text-gray-700 hover:text-gray-900 dark:text-gray-300 dark:hover:text-gray-100",
-      navActive: "font-medium text-gray-900 dark:text-gray-100",
+      subtle: "text-foreground hover:underline",
+      nav: "font-medium text-muted-foreground hover:text-foreground",
+      navActive: "font-medium text-signal-ai",
       accent: "font-medium text-primary hover:underline",
     },
   },

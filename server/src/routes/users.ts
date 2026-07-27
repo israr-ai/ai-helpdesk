@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { createUserSchema, updateUserSchema } from "core";
 import { auth } from "../auth";
+import { AI_AGENT_EMAIL } from "../lib/aiAgentUser";
 import { prisma } from "../db";
 import { Role } from "../generated/prisma/client";
 import { validateBody } from "../lib/validateBody";
@@ -10,7 +11,7 @@ export const usersRouter = Router();
 
 usersRouter.get("/", requireRole(["admin"]), async (_req, res) => {
   const users = await prisma.user.findMany({
-    where: { deletedAt: null },
+    where: { deletedAt: null, email: { not: AI_AGENT_EMAIL } },
     select: { id: true, name: true, email: true, role: true, createdAt: true },
     orderBy: { createdAt: "asc" },
   });
@@ -77,7 +78,7 @@ usersRouter.delete<{ id: string }>("/:id", requireRole(["admin"]), async (req, r
 
   const user = await prisma.user.findUnique({
     where: { id },
-    select: { role: true, deletedAt: true },
+    select: { role: true, email: true, deletedAt: true },
   });
 
   if (!user || user.deletedAt) {
@@ -87,6 +88,11 @@ usersRouter.delete<{ id: string }>("/:id", requireRole(["admin"]), async (req, r
 
   if (user.role === Role.admin) {
     res.status(400).json({ error: "Admin accounts cannot be deleted" });
+    return;
+  }
+
+  if (user.email === AI_AGENT_EMAIL) {
+    res.status(400).json({ error: "The AI agent account cannot be deleted" });
     return;
   }
 

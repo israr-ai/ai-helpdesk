@@ -1,7 +1,7 @@
 import axios from "axios";
 import { useQuery } from "@tanstack/react-query";
 import { TicketCategory, UNCATEGORIZED } from "core";
-import { formatCategory } from "@/components/TicketsTable";
+import { formatCategory } from "@/lib/ticketMeta";
 import { Card, CardAccentBar, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorMessage } from "./ErrorMessage";
@@ -20,6 +20,7 @@ function CategoryBreakdownInner({ rows }: { rows: CategoryCount[] }) {
   const maxCount = Math.max(1, ...sorted.map((r) => r.count));
 
   return (
+    
     <Card>
       <CardAccentBar className="bg-primary" />
       <CardHeader>

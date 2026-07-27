@@ -23,7 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Link } from "@/components/ui/link";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatTicketRef, STATUS_META } from "@/lib/ticketMeta";
+import { formatCategory, formatTicketRef, STATUS_META } from "@/lib/ticketMeta";
 import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 10;
@@ -39,16 +39,6 @@ export interface TicketRow {
   status: TicketStatus;
   category: TicketCategory | null;
   createdAt: string;
-}
-
-const CATEGORY_LABELS: Record<TicketCategory, string> = {
-  [TicketCategory.general_question]: "General Question",
-  [TicketCategory.technical_question]: "Technical Question",
-  [TicketCategory.refund_request]: "Refund Request",
-};
-
-export function formatCategory(category: TicketCategory) {
-  return CATEGORY_LABELS[category];
 }
 
 const columnHelper = createColumnHelper<TicketRow>();

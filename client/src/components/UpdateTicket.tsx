@@ -2,8 +2,8 @@ import axios from "axios";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { TICKET_STATUSES, TicketCategory, type TicketStatus } from "core";
 import { AiTag } from "@/components/AiTag";
-import { formatCategory } from "@/components/TicketsTable";
 import { AI_PANEL_CLASSNAME, FORM_LABEL_CLASSNAME } from "@/lib/styles";
+import { formatCategory } from "@/lib/ticketMeta";
 import { cn } from "@/lib/utils";
 import type { Assignee, Ticket } from "@/types/ticket";
 

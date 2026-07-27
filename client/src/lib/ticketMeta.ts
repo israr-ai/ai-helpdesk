@@ -1,4 +1,4 @@
-import type { TicketStatus } from "core";
+import { TicketCategory, type TicketStatus } from "core";
 
 // Short, stable reference derived from the real id — same idea as Linear/Stripe
 // refs. Not a fabricated sequence: same id always yields the same ref.
@@ -53,3 +53,13 @@ export const STATUS_META: Record<TicketStatus, StatusMeta> = {
     live: false,
   },
 };
+
+export const CATEGORY_LABELS: Record<TicketCategory, string> = {
+  [TicketCategory.general_question]: "General Question",
+  [TicketCategory.technical_question]: "Technical Question",
+  [TicketCategory.refund_request]: "Refund Request",
+};
+
+export function formatCategory(category: TicketCategory) {
+  return CATEGORY_LABELS[category];
+}

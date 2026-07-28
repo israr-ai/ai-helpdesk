@@ -1,4 +1,4 @@
-# AI HelpDesk
+## AI HelpDesk
 
 An AI-powered system that turns support emails into tickets and helps agents answer them faster.
 

@@ -2,7 +2,7 @@
 
 An AI-powered system that turns support emails into tickets and helps agents answer them faster.
 
-**Live:** [ai-helpdesk-production-de17.up.railway.app](https://ai-helpdesk-production-de17.up.railway.app/)
+**Live:** [ai-helpdesk-production-de17.up.railway.app](https://helpdesk.israrx.in/)
 
 ## Screenshots
 
